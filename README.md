@@ -13,7 +13,7 @@
 <!-- PROJECT HEADER -->
 <br />
 <div align="center">
-  <a href="https://muhammadessa2002.github.io/neural_canvas/">
+  <a href="https://mraad.github.io/neural_canvas/">
     <img src="assets/no_bg_logo.png" alt="Logo" width="550" height="300">
   </a>
   <h3 align="center">Neural Canvas: MNIST Neural Network Visualizer</h3>
@@ -21,18 +21,24 @@
   <p align="center">
     An interactive, browser-based visualization of neural networks recognizing handwritten digits and simple sketches.
     <br />
-    <a href="https://github.com/MuhammadEssa2002/neural_canvas"><strong>Explore the docs »</strong></a>
+    <a href="https://github.com/mraad/neural_canvas"><strong>Explore the docs »</strong></a>
     <br />
     <br />
-    <a href="https://muhammadessa2002.github.io/neural_canvas/">View Demo</a>
+    <a href="https://mraad.github.io/neural_canvas/">View Demo</a>
     &middot;
-    <a href="https://github.com/MuhammadEssa2002/neural_canvas/issues/new?labels=bug">Report Bug</a>
+    <a href="https://github.com/mraad/neural_canvas/issues/new?labels=bug">Report Bug</a>
     &middot;
-    <a href="https://github.com/MuhammadEssa2002/neural_canvas/issues/new?labels=enhancement">Request Feature</a>
+    <a href="https://github.com/mraad/neural_canvas/issues/new?labels=enhancement">Request Feature</a>
   </p>
 </div>
 
 
+
+> **About this fork.** This is a fork of [Neural Canvas by Muhammad Essa](https://github.com/MuhammadEssa2002/neural_canvas).
+> All seven models were retrained on a GPU against the board's own preprocessing (pen-stroke training data,
+> MNIST-style centering and a fixed stroke width), and the code was refactored and given a test. See
+> [Training](#training) and `training/README.md` for what changed and how to reproduce it. The original
+> project remains the reference for the app's design.
 
 <!-- TABLE OF CONTENTS -->
 <details>
@@ -76,17 +82,17 @@
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 
-[![Neural Canvas Screen Shot][product-screenshot-1]](https://muhammadessa2002.github.io/neural_canvas/)
+[![Neural Canvas Screen Shot][product-screenshot-1]](https://mraad.github.io/neural_canvas/)
 
-[![Neural Canvas Screen Shot][product-screenshot-2]](https://muhammadessa2002.github.io/neural_canvas/)
+[![Neural Canvas Screen Shot][product-screenshot-2]](https://mraad.github.io/neural_canvas/)
 
-[![Neural Canvas Screen Shot][product-screenshot-3]](https://muhammadessa2002.github.io/neural_canvas/)
+[![Neural Canvas Screen Shot][product-screenshot-3]](https://mraad.github.io/neural_canvas/)
 
 Draw a digit (or, in Model 7, a simple sketch) on the 28×28 board and watch the activations flow through every layer in real time, from the input pixels, through the hidden layers, to the final prediction.
 
 Everything runs client-side using [p5.js](https://p5js.org/) for rendering and [Math.js](https://mathjs.org/) for the matrix math. The networks were trained in Python (NumPy and JAX), and their weights are loaded from JSON files, so the forward pass you see on screen is computed live in the browser.
 
-**Live demo:** https://muhammadessa2002.github.io/neural_canvas/
+**Live demo:** https://mraad.github.io/neural_canvas/
 
 ### Features
 
@@ -189,7 +195,7 @@ p5.js and Math.js are loaded from the jsDelivr CDN, so an internet connection is
 
 1. Clone the repo
    ```sh
-   git clone https://github.com/MuhammadEssa2002/neural_canvas.git
+   git clone https://github.com/mraad/neural_canvas.git
    ```
 2. Move into the project folder
    ```sh
@@ -238,7 +244,7 @@ Knowledge distillation from a larger teacher network did not improve accuracy on
 
 Draw by clicking and dragging inside the board on the left. The network on the right updates live as you draw. In Model 5 (press `5`), two boards appear, one above the other. Draw a digit on each and watch the distance between their embeddings update. In Model 6 (press `6`), the feature maps of all eight convolution filters update as you draw. In Model 7 (press `7`), the feature maps of 16 first-layer and 32 second-layer filters update as you draw, and the network names the sketch it thinks you drew.
 
-_Try the [live demo](https://muhammadessa2002.github.io/neural_canvas/) to see it in action._
+_Try the [live demo](https://mraad.github.io/neural_canvas/) to see it in action._
 
 ### Controls
 
@@ -368,7 +374,7 @@ Model 7 has two convolution kernels, and its dense layers are numbered `L3` to `
 - [x] Add a deeper CNN that classifies Quick, Draw! sketches
 - [x] Center and normalize drawn digits the way MNIST preprocessing does, to improve accuracy on off-center input
 
-See the [open issues](https://github.com/MuhammadEssa2002/neural_canvas/issues) for a full list of proposed features (and known issues).
+See the [open issues](https://github.com/mraad/neural_canvas/issues) for a full list of proposed features (and known issues).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -405,8 +411,8 @@ If you have a general suggestion that would make this better, please fork the re
 
 ### Top contributors:
 
-<a href="https://github.com/MuhammadEssa2002/neural_canvas/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=MuhammadEssa2002/neural_canvas" alt="contrib.rocks image" />
+<a href="https://github.com/mraad/neural_canvas/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=mraad/neural_canvas" alt="contrib.rocks image" />
 </a>
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -425,9 +431,9 @@ Distributed under the MIT License. See `LICENSE` for more information.
 <!-- CONTACT -->
 ## Contact
 
-Muhammad Essa - [@MuhammadEssa2002](https://github.com/MuhammadEssa2002)
+Original author: Muhammad Essa - [@MuhammadEssa2002](https://github.com/MuhammadEssa2002) · Original project: [MuhammadEssa2002/neural_canvas](https://github.com/MuhammadEssa2002/neural_canvas)
 
-Project Link: [https://github.com/MuhammadEssa2002/neural_canvas](https://github.com/MuhammadEssa2002/neural_canvas)
+This fork: [mraad/neural_canvas](https://github.com/mraad/neural_canvas)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -458,16 +464,16 @@ Project Link: [https://github.com/MuhammadEssa2002/neural_canvas](https://github
 
 
 <!-- MARKDOWN LINKS & IMAGES -->
-[contributors-shield]: https://img.shields.io/github/contributors/MuhammadEssa2002/neural_canvas.svg?style=for-the-badge
-[contributors-url]: https://github.com/MuhammadEssa2002/neural_canvas/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/MuhammadEssa2002/neural_canvas.svg?style=for-the-badge
-[forks-url]: https://github.com/MuhammadEssa2002/neural_canvas/network/members
-[stars-shield]: https://img.shields.io/github/stars/MuhammadEssa2002/neural_canvas.svg?style=for-the-badge
-[stars-url]: https://github.com/MuhammadEssa2002/neural_canvas/stargazers
-[issues-shield]: https://img.shields.io/github/issues/MuhammadEssa2002/neural_canvas.svg?style=for-the-badge
-[issues-url]: https://github.com/MuhammadEssa2002/neural_canvas/issues
-[license-shield]: https://img.shields.io/github/license/MuhammadEssa2002/neural_canvas.svg?style=for-the-badge
-[license-url]: https://github.com/MuhammadEssa2002/neural_canvas/blob/main/LICENSE
+[contributors-shield]: https://img.shields.io/github/contributors/mraad/neural_canvas.svg?style=for-the-badge
+[contributors-url]: https://github.com/mraad/neural_canvas/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/mraad/neural_canvas.svg?style=for-the-badge
+[forks-url]: https://github.com/mraad/neural_canvas/network/members
+[stars-shield]: https://img.shields.io/github/stars/mraad/neural_canvas.svg?style=for-the-badge
+[stars-url]: https://github.com/mraad/neural_canvas/stargazers
+[issues-shield]: https://img.shields.io/github/issues/mraad/neural_canvas.svg?style=for-the-badge
+[issues-url]: https://github.com/mraad/neural_canvas/issues
+[license-shield]: https://img.shields.io/github/license/mraad/neural_canvas.svg?style=for-the-badge
+[license-url]: https://github.com/mraad/neural_canvas/blob/main/LICENSE
 [product-screenshot-1]: assets/Screenshot_1.png
 [product-screenshot-2]: assets/Screenshot_2.png
 [product-screenshot-3]: assets/Screenshot_3.png

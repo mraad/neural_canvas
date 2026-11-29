@@ -160,6 +160,6 @@ function keyPressed() {
   if (k === "n") show_labels = !show_labels;
   if (k === "h") show_classes = !show_classes;
   if (k === "f") bg_img_index = (bg_img_index + 1) % bg_img.length;
-  if (k === "r") window.open("https://github.com/MuhammadEssa2002/neural_canvas", "_blank");
+  if (k === "r") window.open("https://github.com/mraad/neural_canvas", "_blank");
   if ("1234567".includes(k) && k !== "") active = int(k) - 1;
 }
