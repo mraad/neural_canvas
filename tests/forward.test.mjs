@@ -1,5 +1,5 @@
-// Runs each model's forward() from the browser code and compares it with tests/fixtures.json
-// (written by tests/make_fixtures.py from a NumPy forward pass).
+// Runs the board's stroke rasterizer and each model's forward() from the browser code and compares
+// them with tests/fixtures.json (written by tests/make_fixtures.py from NumPy ports).
 // Run from the repo root:  node tests/forward.test.mjs
 // Needs network once per run: it fetches the same Math.js file as index.html and checks its SRI hash.
 
@@ -18,7 +18,7 @@ if (sri !== mathSri) throw new Error(`Math.js hash mismatch: ${sri} != ${mathSri
 // Only what the model constructors and forward() touch; drawing code is never called.
 const ctx = vm.createContext({ color: () => ({}), console });
 vm.runInContext(mathSrc, ctx);
-const files = ["models/nn.js", "models/model_1/model_1.js", "models/model_2/model_2.js",
+const files = ["drawingboard/drawingboard.js", "models/nn.js", "models/model_1/model_1.js", "models/model_2/model_2.js",
   "models/model_3/model_3.js", "models/model_5/model_5.js", "models/model_6/model_6.js",
   "models/model_7/model_7.js"];
 for (const f of files) vm.runInContext(read(f), ctx, { filename: f });
@@ -39,6 +39,10 @@ const check = (name, got, want) => {
   if (!ok) failed++;
   console.log(`${ok ? "ok  " : "FAIL"} ${name} (max abs error ${err.toExponential(1)})`);
 };
+
+// The board's stroke rasterizer must match training/strokes.py, which renders the training data.
+const strokesToInput = vm.runInContext("strokesToInput", ctx);
+fx.strokes.forEach(({ strokes, expected }, i) => check(`strokes ${i} -> 28x28 input`, strokesToInput(strokes), expected));
 
 for (const n of ["1", "2", "3", "4", "6", "7"]) {
   fx.inputs.forEach((x, i) => check(`model ${n} input ${i}`, mods[n].forward(col(x)), fx.expected[n][i]));

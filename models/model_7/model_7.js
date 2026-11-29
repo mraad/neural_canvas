@@ -21,8 +21,6 @@ class Model_7 {
         this.L1_n = [];
 		this.L2_n = [];
 		this.L3_n = [];
-		this.ang = 120;
-		this.r = 20;
 
 		this.dot_pos = 6;
 		this.dot_num = 3;
@@ -90,7 +88,7 @@ class Model_7 {
         this.featureBoards2.forEach((b, i) => this.empty ? b.clear() : b.setMatrix(featureMap(this.convrelu2, i)));
     }
 
-    draw(X1, cell_pos, show_shadow, show_lines, show_labels) {
+    draw(X1, cell_pos, show_lines, show_labels) {
         if (X1 !== this._lastX) {   // the board returns a new matrix only when the drawing changes
             this.forward(X1);
             this.updateMaps();
@@ -111,12 +109,6 @@ class Model_7 {
 			rect(650,145,150,700,0,20,0,20);
 		}
 
-		if(show_shadow){
-				drawingContext.shadowBlur = 10;
-				drawingContext.shadowColor = color(10);
-				drawingContext.shadowOffsetX = this.r*sin(this.ang);
-				drawingContext.shadowOffsetY = this.r*cos(this.ang);
-			}
 		
 		stroke(255);
   		strokeWeight(0.1);
@@ -158,12 +150,6 @@ class Model_7 {
 
 		push();
 
-		if(show_shadow){
-				drawingContext.shadowBlur = 10;
-				drawingContext.shadowColor = color(10);
-				drawingContext.shadowOffsetX = this.r*sin(this.ang);
-				drawingContext.shadowOffsetY = this.r*cos(this.ang);
-			}
 
 		push();
 		for(let i=0;i<this.L1_n.length;i++){
@@ -238,12 +224,6 @@ class Model_7 {
 
 		push()
 		rectMode(CENTER,CENTER);
-		if(show_shadow){
-			drawingContext.shadowBlur = 10;
-			drawingContext.shadowColor = color(10);
-			drawingContext.shadowOffsetX = this.r*sin(this.ang);
-			drawingContext.shadowOffsetY = this.r*cos(this.ang);
-		}
   		fill("#21212190");
   		stroke(255);
   		strokeWeight(0.1);

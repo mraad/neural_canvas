@@ -25,8 +25,6 @@ class Model_3{
 		this.L2_n = [];
 		this.L3_n = [];
 		this.L4_n = [];
-		this.ang = 120;
-		this.r = 20;
 
 		this.dot_pos = 6;
 		this.dot_num = 3;
@@ -87,7 +85,7 @@ class Model_3{
 		return math.flatten(this.A4).toArray();
 	}
 
-	draw(X1,cell_pos,show_shadow,show_lines,show_labels){
+	draw(X1,cell_pos,show_lines,show_labels){
 		if (X1 !== this._lastX) {   // the board returns a new matrix only when the drawing changes
 			this.forward(X1);
 			this._lastX = X1;
@@ -108,34 +106,16 @@ class Model_3{
   		strokeWeight(0.1);
 
 		push();
-		if(show_shadow){
-			drawingContext.shadowBlur = 10;
-			drawingContext.shadowColor = color(0);
-			drawingContext.shadowOffsetX = this.r*sin(this.ang);
-			drawingContext.shadowOffsetY = this.r*cos(this.ang);
-		}
 		fill("#09154050");
 		rect(540,150,70,640,20,20,20,20);
 		pop();
 
 		push();
-		if(show_shadow){
-			drawingContext.shadowBlur = 10;
-			drawingContext.shadowColor = color(0);
-			drawingContext.shadowOffsetX = this.r*sin(this.ang);
-			drawingContext.shadowOffsetY = this.r*cos(this.ang);
-		}
 		fill("#21183250");
 		rect(800,150,70,640,20,20,20,20);
 		pop();
 
 		push();
-		if(show_shadow){
-			drawingContext.shadowBlur = 10;
-			drawingContext.shadowColor = color(0);
-			drawingContext.shadowOffsetX = this.r*sin(this.ang);
-			drawingContext.shadowOffsetY = this.r*cos(this.ang);
-		}
 		fill("#3D000050");
 		rect(1055,150,70,640,20,20,20,20);
 		pop();
@@ -194,12 +174,6 @@ class Model_3{
 
 
 		push();
-		if(show_shadow){
-			drawingContext.shadowBlur = 10;
-			drawingContext.shadowColor = color(10);
-			drawingContext.shadowOffsetX = this.r*sin(this.ang);
-			drawingContext.shadowOffsetY = this.r*cos(this.ang);
-		}
 		push();
 		for(let i=0;i<this.L1_n.length;i++){
 			if((i>=this.dot_pos) && i<=(this.dot_pos+this.dot_num-1)){
@@ -298,12 +272,6 @@ class Model_3{
 
 		push()
 		rectMode(CENTER,CENTER);
-		if(show_shadow){
-			drawingContext.shadowBlur = 10;
-			drawingContext.shadowColor = color(10);
-			drawingContext.shadowOffsetX = this.r*sin(this.ang);
-			drawingContext.shadowOffsetY = this.r*cos(this.ang);
-		}
   		fill("#21212190");
   		stroke(255);
   		strokeWeight(0.1);

@@ -1,0 +1,78 @@
+"""Summarize training runs and check each exported browser model independently.
+
+    python summarize.py RUNS_DIR [MODELS_DIR]
+
+Runs are ranked per model by pen_val (real pen digits from 30 writers). For every exported JSON,
+the pen_test accuracy (14 other writers) is recomputed with the NumPy forward pass from
+tests/make_fixtures.py, which tests/forward.test.mjs checks against the browser code. If the two
+numbers agree, the JSON is what was trained. With MODELS_DIR (the repo's models/), the currently
+shipped Models 1, 2 and 6 are scored on the same sets.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import jax.numpy as jnp
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "tests"))
+from make_fixtures import cnn, dense, softmax  # noqa: E402
+from strokes import segments_to_input  # noqa: E402
+
+COLS = ["mnist_test", "strokes_val", "strokes_test", "pen_val", "pen_test"]
+
+
+def numpy_forward(arch, m, X):
+    if arch == "m1":
+        return np.stack([dense(m, x.reshape(784, 1), [1, 2, 3]).ravel() for x in X])
+    if arch == "m2":
+        return np.stack([softmax(dense(m, x.reshape(784, 1), [1, 2, 3])).ravel() for x in X])
+    return np.stack([cnn(m, x, [1], [2, 3, 4]).ravel() for x in X])
+
+
+def load_json(path):
+    return {k: np.asarray(v, np.float64) for k, v in json.loads(Path(path).read_text()).items()}
+
+
+def main():
+    runs = Path(sys.argv[1])
+    data = Path.home() / "neural_canvas_train/data"
+    st = np.load(data / "strokes.npz")
+
+    def rendered(name):
+        x = np.concatenate([np.asarray(segments_to_input(jnp.asarray(st[f"{name}_seg"][i:i + 2048]), jnp.asarray(st[f"{name}_mask"][i:i + 2048])))
+                            for i in range(0, len(st[f"{name}_y"]), 2048)])
+        return x.astype(np.float64), st[f"{name}_y"]
+
+    pen_test = rendered("pen_test")
+    rows = []
+    for mpath in sorted(runs.glob("*.metrics.json")):
+        met = json.loads(mpath.read_text())
+        if met["arch"] != "teacher":
+            m = load_json(str(mpath).replace(".metrics.json", ".json"))
+            met["numpy_pen_test"] = float((numpy_forward(met["arch"], m, pen_test[0]).argmax(1) == pen_test[1]).mean() * 100)
+        met["name"] = mpath.name.replace(".metrics.json", "")
+        rows.append(met)
+
+    if len(sys.argv) > 2:
+        mn = np.load(data / "mnist.npz")
+        full = {"mnist_test": (mn["x_test"] / 255.0, mn["y_test"]), "strokes_val": rendered("dj_val"),
+                "strokes_test": rendered("dj_test"), "pen_val": rendered("pen_val"), "pen_test": pen_test}
+        for arch, n in [("m1", 1), ("m2", 2), ("m6", 6)]:
+            m = load_json(Path(sys.argv[2]) / f"model_{n}/mnist_model_{n}.json")
+            met: dict = {k: float((numpy_forward(arch, m, x).argmax(1) == y).mean() * 100) for k, (x, y) in full.items()}
+            met.update(arch=arch, name=f"SHIPPED model {n}")
+            rows.append(met)
+
+    rows.sort(key=lambda r: (r["arch"], -r["pen_val"]))
+    print(f"{'run':26s}" + "".join(f"{c:>13s}" for c in COLS) + "   numpy pen_test")
+    for r in rows:
+        chk = f"{r['numpy_pen_test']:10.2f}" if "numpy_pen_test" in r else ""
+        print(f"{r['name']:26s}" + "".join(f"{r[c]:13.2f}" for c in COLS) + "   " + chk)
+
+
+if __name__ == "__main__":
+    main()

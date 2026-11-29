@@ -23,8 +23,6 @@ class Model_5{
 		this.L3_n = [];
 		this.L4_n = [];
 		this.L5_n = [];
-		this.ang = 120;
-		this.r = 10;
 		this.dis;
 
 		this.col1 = color(0,255,0,150);
@@ -134,7 +132,7 @@ class Model_5{
 		return this.dis;
 	}
 
-	draw(X1,X2,cell_pos_1,cell_pos_2,show_shadow,show_lines,show_labels){
+	draw(X1,X2,cell_pos_1,cell_pos_2,show_lines,show_labels){
 		if (X1 !== this._lastX1 || X2 !== this._lastX2) {   // the boards return a new matrix only when a drawing changes
 			this.forward(X1, X2);
 			this._lastX1 = X1;
@@ -147,12 +145,6 @@ class Model_5{
 
 		push();
 
-		if(show_shadow){
-			drawingContext.shadowBlur = 10;
-			drawingContext.shadowColor = color(0);
-			drawingContext.shadowOffsetX = this.r*sin(this.ang);
-			drawingContext.shadowOffsetY = this.r*cos(this.ang);
-		}
 
 		noFill();
 		if(show_labels){
@@ -273,12 +265,6 @@ class Model_5{
 
 
 		push();
-		if(show_shadow){
-			drawingContext.shadowBlur = 10;
-			drawingContext.shadowColor = color(10);
-			drawingContext.shadowOffsetX = this.r*sin(this.ang);
-			drawingContext.shadowOffsetY = this.r*cos(this.ang);
-		}
 		push();
 		for(let i=0;i<this.L1_n.length;i++){
 			if((i>=this.dot_pos) && i<=(this.dot_pos+this.dot_num-1)){
@@ -410,12 +396,6 @@ class Model_5{
 
 		if(boardMatrix_not_empty){
 			push();
-			if(show_shadow){
-				drawingContext.shadowBlur = 10;
-				drawingContext.shadowColor = color(10);
-				drawingContext.shadowOffsetX = this.r*sin(this.ang);
-				drawingContext.shadowOffsetY = this.r*cos(this.ang);
-			}
 			if(show_labels){
 				fill("#D3DAD9");
 				textSize(12);

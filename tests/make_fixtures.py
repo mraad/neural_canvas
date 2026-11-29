@@ -8,10 +8,14 @@ the browser code. Rerun after changing any weights:  python3 tests/make_fixtures
 import json
 from pathlib import Path
 
+import sys
+
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "training"))
+from strokes import strokes_to_input  # noqa: E402
 
 
 def load(n):
@@ -68,6 +72,20 @@ def inputs():
     return [seven.ravel(), one.ravel(), ring.ravel()]
 
 
+def stroke_cases():
+    """Drawings in board coordinates (internal 280-px buffer), covering the rasterizer's branches."""
+    t = np.linspace(0, 2 * np.pi, 25)
+    ring = [(140 + 60 * np.cos(a), 140 + 90 * np.sin(a)) for a in t]
+    return [
+        [[(60, 40), (220, 40), (110, 250)]],                            # a 7: one stroke
+        [[(140, 30), (140, 250)]],                                       # a 1: zero width, so height sets the scale
+        [ring],                                                          # a 0
+        [[(80, 60), (80, 160), (200, 160)], [(170, 40), (170, 260)]],   # a 4: two strokes
+        [[(100, 100), (180, 120)], [(150, 200)]],                        # a stroke plus a one-point stroke
+        [[(150, 150)]],                                                  # a single dot: zero span
+    ]
+
+
 def main():
     xs = inputs()
     col = [x.reshape(784, 1) for x in xs]
@@ -84,7 +102,10 @@ def main():
     emb = [dense(m[5], x, [1, 2, 3, 4]).ravel() for x in col]
     exp["5"] = [{"pair": p, "dist": float(np.linalg.norm(emb[p[0]] - emb[p[1]]))} for p in pairs]
 
+    strokes = stroke_cases()
     out = {
+        "strokes": [{"strokes": [[{"x": float(x), "y": float(y)} for x, y in st] for st in d],
+                     "expected": strokes_to_input(d).ravel().tolist()} for d in strokes],
         "inputs": [x.tolist() for x in xs],
         "expected": {k: [v if isinstance(v, dict) else v.tolist() for v in vs] for k, vs in exp.items()},
     }

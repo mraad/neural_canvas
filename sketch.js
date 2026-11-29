@@ -5,7 +5,6 @@ let img_1, img_2, img_3, img_4, img_5;
 let default_font, arabic_font, farsi_font;
 
 let board1, board2, board3;
-let show_shadow = true;
 let show_lines = true;
 let show_labels = true;
 
@@ -92,12 +91,6 @@ function draw() {
   stroke(50);
   strokeWeight(1.5);
 
-  if(show_shadow){
-    drawingContext.shadowBlur = 10;
-    drawingContext.shadowColor = color(10);
-    drawingContext.shadowOffsetX = 20*sin(120);
-    drawingContext.shadowOffsetY = 20*cos(120);
-  }
   fill("#21212160");
   
   rect(810+10*cos(ang),440+5*sin(ang),1450,780,40,0,40,0)
@@ -110,18 +103,18 @@ function draw() {
   pop();
 
   if (active === 4) {
-    mods[active].draw(board2.getInputVector(), board3.getInputVector(), board2.getCellPositions(), board3.getCellPositions(), show_shadow, show_lines,show_labels);
+    mods[active].draw(board2.getInputVector(), board3.getInputVector(), board2.getCellPositions(), board3.getCellPositions(), show_lines,show_labels);
     board2.draw();
     board3.draw();
   } else {
-    mods[active].draw(board1.getInputVector(), board1.getCellPositions(), show_shadow, show_lines, show_labels);
+    mods[active].draw(board1.getInputVector(), board1.getCellPositions(), show_lines, show_labels);
     board1.draw();
   }
 
   if(show_labels){
     push();
     textSize(15); fill("#D3DAD9"); textLeading(40);
-    text("Press C to clear the board.\t\t||\t\tPress 1 to 7 to change Model.\t\t||\t\tPress F to change Background.\t\t||\t\tPress S to turn off / on shadows.\t\t||\t\tPress L to turn off / on network lines.\t\t||\t\tPress N to turn off / on labels.", 0, 20);
+    text("Press C to clear the board.\t\t||\t\tPress 1 to 7 to change Model.\t\t||\t\tPress F to change Background.\t\t||\t\tPress L to turn off / on network lines.\t\t||\t\tPress N to turn off / on labels.", 0, 20);
     pop();
   }
 
@@ -162,7 +155,6 @@ function keyPressed() {
   if (k === "c") {
     board1.clear(); board2.clear(); board3.clear();
   }
-  if (k === "s") show_shadow = !show_shadow;
   if (k === "l") show_lines = !show_lines;
   if (k === "n") show_labels = !show_labels;
   if (k === "f") bg_img_index = (bg_img_index + 1) % bg_img.length;

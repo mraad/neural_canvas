@@ -15,8 +15,6 @@ class Model_6 {
         this.L1_n = [];
 		this.L2_n = [];
 		this.L3_n = [];
-		this.ang = 120;
-		this.r = 20;
 
 		this.dot_pos = 6;
 		this.dot_num = 3;
@@ -81,7 +79,7 @@ class Model_6 {
         }
     }
 
-    draw(X1, cell_pos, show_shadow, show_lines, show_labels) {
+    draw(X1, cell_pos, show_lines, show_labels) {
         if (X1 !== this._lastX) {   // the board returns a new matrix only when the drawing changes
             this.forward(X1);
             this.updateMaps();
@@ -105,12 +103,6 @@ class Model_6 {
 			rect(720,175,60,610,0,20,20,20);
 		}
 
-		if(show_shadow){
-				drawingContext.shadowBlur = 10;
-				drawingContext.shadowColor = color(10);
-				drawingContext.shadowOffsetX = this.r*sin(this.ang);
-				drawingContext.shadowOffsetY = this.r*cos(this.ang);
-			}
 		
 		stroke(255);
   		strokeWeight(0.1);
@@ -152,12 +144,6 @@ class Model_6 {
 
 		push();
 
-		if(show_shadow){
-				drawingContext.shadowBlur = 10;
-				drawingContext.shadowColor = color(10);
-				drawingContext.shadowOffsetX = this.r*sin(this.ang);
-				drawingContext.shadowOffsetY = this.r*cos(this.ang);
-			}
 
 		push();
 		for(let i=0;i<this.L1_n.length;i++){
@@ -232,12 +218,6 @@ class Model_6 {
 
 		push()
 		rectMode(CENTER,CENTER);
-		if(show_shadow){
-			drawingContext.shadowBlur = 10;
-			drawingContext.shadowColor = color(10);
-			drawingContext.shadowOffsetX = this.r*sin(this.ang);
-			drawingContext.shadowOffsetY = this.r*cos(this.ang);
-		}
   		fill("#21212190");
   		stroke(255);
   		strokeWeight(0.1);
@@ -313,8 +293,8 @@ class Model_6 {
 		    push();
 			let info = "Trained using JAX (Python)\n" +
 			             "Parameters: 56,250\n" +
-			             "Test Accuracy: 98%\n" +
-			             "Epochs: 30\n" +
+			             "Test Accuracy: 99%\n" +
+			             "Steps: 40,000 (batch 256)\n" +
 			             "Loss Function: Cross-Entropy\n" +
 			             "Optimizer: Mini-Batch Adam.";
 

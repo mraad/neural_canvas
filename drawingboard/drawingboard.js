@@ -16,8 +16,6 @@ class DrawingBoard {
     // pixelDensity(1) so pixel reads are 1:1 even when the sketch uses devicePixelRatio
     this.pg = createGraphics(this.RES, this.RES);
     this.pg.pixelDensity(1);
-    this.small = createGraphics(this.MODEL, this.MODEL);
-    this.small.pixelDensity(1);
 
     this.drawing = false;
     this.last = null;
@@ -72,8 +70,7 @@ class DrawingBoard {
 
   clear() {
     this.pg.background(0);
-    this.small.background(0);
-    this._vec.fill(0);
+    this._vec = new Array(this.MODEL * this.MODEL).fill(0);
     this._mat = null;
     this._dirty = false;
     this.drawing = false;
@@ -111,51 +108,8 @@ class DrawingBoard {
     return cells;
   }
 
-  // MNIST-style preprocessing, done on the stroke geometry rather than on the on-screen pixels:
-  // scale the drawing so it fits the 20x20 box, draw it with the same stroke width whatever size
-  // it was drawn at, then shift it so its center of mass sits in the middle of the 28x28 grid.
   _process() {
-    this._vec.fill(0);
-    const pts = this.strokes.flat();
-    if (!pts.length) return;
-
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const p of pts) {
-      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
-      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
-    }
-    const M = this.MODEL, span = Math.max(maxX - minX, maxY - minY);
-    const s = span > 0 ? (this.TARGET - this.STROKE) / span : 1;
-    let ox = M / 2 - s * (minX + maxX) / 2, oy = M / 2 - s * (minY + maxY) / 2;
-    this._render(s, ox, oy);
-
-    let t = 0, cx = 0, cy = 0;
-    for (let r = 0; r < M; r++) {
-      for (let c = 0; c < M; c++) {
-        const v = this._vec[r * M + c];
-        t += v; cx += v * (c + 0.5); cy += v * (r + 0.5);
-      }
-    }
-    if (t > 0) this._render(s, ox + M / 2 - cx / t, oy + M / 2 - cy / t);
-  }
-
-  // Draw the strokes into the 28x28 buffer at scale s and offset (ox, oy), then read it into _vec.
-  _render(s, ox, oy) {
-    const g = this.small, w = this.STROKE;
-    g.background(0);
-    for (const st of this.strokes) {
-      if (st.length === 1) {
-        g.noStroke(); g.fill(255);
-        g.circle(st[0].x * s + ox, st[0].y * s + oy, w);
-        continue;
-      }
-      g.noFill(); g.stroke(255); g.strokeWeight(w); g.strokeCap(ROUND); g.strokeJoin(ROUND);
-      g.beginShape();
-      for (const p of st) g.vertex(p.x * s + ox, p.y * s + oy);
-      g.endShape();
-    }
-    g.loadPixels();
-    for (let i = 0; i < this.MODEL * this.MODEL; i++) this._vec[i] = g.pixels[i * 4] / 255;
+    this._vec = strokesToInput(this.strokes, this.TARGET, this.STROKE);
   }
 
   // ---------- rendering ----------
@@ -186,4 +140,57 @@ class DrawingBoard {
     }
     pop();
   }
+}
+
+// MNIST-style preprocessing, done on the stroke geometry rather than on the on-screen pixels:
+// scale the drawing so it fits a target x target box (stroke included), draw it with the same
+// stroke width whatever size it was drawn at, then shift it so its center of mass sits in the
+// middle of the 28x28 grid. strokes: [[{x, y}, ...], ...]. Returns 784 values in [0, 1], row-major.
+// training/strokes.py is a line-for-line port; tests/forward.test.mjs checks that they agree.
+function strokesToInput(strokes, target = 20, width = 2.4) {
+  const M = 28, out = new Array(M * M).fill(0);
+  const pts = strokes.flat();
+  if (!pts.length) return out;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of pts) {
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+  }
+  const span = Math.max(maxX - minX, maxY - minY);
+  const s = span > 0 ? (target - width) / span : 1;
+  const ox = M / 2 - s * (minX + maxX) / 2, oy = M / 2 - s * (minY + maxY) / 2;
+
+  // Pen as a round brush: a pixel's value falls from 1 to 0 over the last pixel of the stroke edge.
+  const render = (dx, dy) => {
+    const segs = [];
+    for (const st of strokes) {
+      const q = st.map((p) => [p.x * s + dx, p.y * s + dy]);
+      if (q.length === 1) segs.push([q[0], q[0]]);
+      for (let i = 1; i < q.length; i++) segs.push([q[i - 1], q[i]]);
+    }
+    for (let r = 0; r < M; r++) {
+      for (let c = 0; c < M; c++) {
+        const px = c + 0.5, py = r + 0.5;
+        let d2 = Infinity;
+        for (const [[x0, y0], [x1, y1]] of segs) {
+          const vx = x1 - x0, vy = y1 - y0, L = vx * vx + vy * vy;
+          const t = L > 0 ? Math.min(1, Math.max(0, ((px - x0) * vx + (py - y0) * vy) / L)) : 0;
+          const ex = x0 + t * vx - px, ey = y0 + t * vy - py;
+          d2 = Math.min(d2, ex * ex + ey * ey);
+        }
+        out[r * M + c] = Math.min(1, Math.max(0, width / 2 + 0.5 - Math.sqrt(d2)));
+      }
+    }
+  };
+
+  render(ox, oy);
+  let t = 0, cx = 0, cy = 0;
+  for (let r = 0; r < M; r++) {
+    for (let c = 0; c < M; c++) {
+      const v = out[r * M + c];
+      t += v; cx += v * (c + 0.5); cy += v * (r + 0.5);
+    }
+  }
+  if (t > 0) render(ox + M / 2 - cx / t, oy + M / 2 - cy / t);
+  return out;
 }

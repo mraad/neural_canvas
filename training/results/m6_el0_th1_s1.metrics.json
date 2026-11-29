@@ -1,0 +1,1 @@
+{"mnist_test": 99.11, "strokes_val": 98.4, "strokes_test": 98.19, "pen_val": 95.38, "pen_test": 92.91, "arch": "m6", "seed": 1, "stroke_frac": 0.5, "elastic": 0.0, "thickness": 1, "kd": 0.0, "T_distill": 4.0, "temperature": 1.53, "steps": 40000, "seconds": 92}
