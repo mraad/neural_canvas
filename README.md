@@ -46,6 +46,8 @@
 13. [License and data licenses](#license-and-data-licenses)
 14. [Credits](#credits)
 
+Open work: see [`TODO.md`](TODO.md).
+
 ## What Neural Canvas does
 
 Neural Canvas is a web page. You draw on a board with the mouse or a finger. The page sends the drawing to a
@@ -504,6 +506,7 @@ option `digits`.
 │   └── fixtures.json
 ├── assets/                     # Logo, background images, documentation images (assets/docs/)
 ├── fonts/                      # Roboto, Noto Naskh Arabic, Parastoo
+├── TODO.md                     # Open work
 └── LICENSE
 ```
 
