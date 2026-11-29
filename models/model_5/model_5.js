@@ -30,7 +30,6 @@ class Model_5{
 		this.col1 = color(0,255,0,150);
 		this.col2 = color(0,0,255,150);
 		this.col3 = color(255,0,0,150);
-		this.output = []
 		
 		this.dot_pos = 6;
 		this.dot_num = 3;
@@ -69,13 +68,15 @@ class Model_5{
 	    }
 	}
 
-	draw(X1,X2,cell_pos_1,cell_pos_2,show_shadow,show_lines,show_labels){
+	// Forward pass only (no drawing): both inputs through the shared weights.
+	// X1, X2: 784x1 math.js matrices. Returns the Euclidean distance between the two embeddings.
+	forward(X1, X2){
 
-		let arr1 = math.flatten(X1).toArray();
-		let arr2 = math.flatten(X2).toArray();
-
-		let boardMatrix_not_empty = !(( arr1.every(x => x === 0)) || ( arr2.every(x => x === 0)));
-		let boardsMatrix_not_empty = !(( arr1.every(x => x === 0)) && ( arr2.every(x => x === 0)));
+		this.xs1 = math.flatten(X1).toArray();
+		this.xs2 = math.flatten(X2).toArray();
+		const empty1 = this.xs1.every(x => x === 0), empty2 = this.xs2.every(x => x === 0);
+		this.bothDrawn = !(empty1 || empty2);
+		this.anyDrawn = !(empty1 && empty2);
 
 		let A1_arr = [];
 		let A2_arr = [];
@@ -128,6 +129,20 @@ class Model_5{
 
 		const diff = math.subtract(output_vec[0], output_vec[1]);
 		this.dis = math.norm(math.flatten(diff));
+		Object.assign(this, { A1_arr, A2_arr, A3_arr, A4_arr });
+		this.emb = output_vec.map(v => math.flatten(v).toArray());
+		return this.dis;
+	}
+
+	draw(X1,X2,cell_pos_1,cell_pos_2,show_shadow,show_lines,show_labels){
+		if (X1 !== this._lastX1 || X2 !== this._lastX2) {   // the boards return a new matrix only when a drawing changes
+			this.forward(X1, X2);
+			this._lastX1 = X1;
+			this._lastX2 = X2;
+		}
+		const boardMatrix_not_empty = this.bothDrawn;
+		const boardsMatrix_not_empty = this.anyDrawn;
+		const { A1_arr, A2_arr, A3_arr, A4_arr } = this;
 
 
 		push();
@@ -183,13 +198,13 @@ class Model_5{
 			push();
 			for(let j=0;j<this.L1_n.length;j++){
 				for(let i=0;i<783;i += 15){
-				  stroke(203, 241, 245,X1.toArray()[i][0]*455);
+				  stroke(203, 241, 245,this.xs1[i]*455);
 				  strokeWeight(0.6);
-				  line(cell_pos_1[i]["centerX"],cell_pos_1[i]["centerY"],this.L1_n[j][0],this.L1_n[j][1]);
+				  line(cell_pos_1[i].x,cell_pos_1[i].y,this.L1_n[j][0],this.L1_n[j][1]);
 
-				  stroke(203, 241, 245,X2.toArray()[i][0]*455);
+				  stroke(203, 241, 245,this.xs2[i]*455);
 				  strokeWeight(0.6);
-				  line(cell_pos_2[i]["centerX"],cell_pos_2[i]["centerY"],this.L1_n[j][0],this.L1_n[j][1]);
+				  line(cell_pos_2[i].x,cell_pos_2[i].y,this.L1_n[j][0],this.L1_n[j][1]);
 				}
 			}
 			pop();

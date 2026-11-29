@@ -1,5 +1,8 @@
+// Used for Model 3 (Eastern Arabic-Indic digits) and Model 4 (Persian digits): same layout, different weights and labels.
+// opts: { digits: 10-char string of output glyphs, font, title, epochs, optimizer }
 class Model_3{
-	constructor(para){
+	constructor(para, opts){
+		this.opts = opts;
 		this.Z1;
 		this.A1;
 		this.Z2;
@@ -36,11 +39,11 @@ class Model_3{
 
 	}
 
-	draw(X1,cell_pos,show_shadow,show_lines,show_labels){
+	// Forward pass only (no drawing). X1: 784x1 math.js matrix. Returns the output layer.
+	forward(X1){
 
-		let arr = math.flatten(X1).toArray();
-
-		let boardMatrix_not_empty = !( arr.every(x => x === 0));
+		this.xs = math.flatten(X1).toArray();
+		this.notEmpty = !this.xs.every(x => x === 0);
 
 		this.Z1 = math.add(
 		  math.multiply(this.L1, X1),
@@ -75,13 +78,21 @@ class Model_3{
 
 		this.Z4_data = this.Z4.toArray();
 
-		this.A4 = this.softmax(this.Z4);
+		this.A4 = softmax(this.Z4);
 		this.A4_data = this.A4.toArray();
 
 		this.predictions = this.Z4_data.map(row => row[0]);
 
 		this.highestIndex = this.predictions.indexOf(Math.max(...this.predictions));
+		return math.flatten(this.A4).toArray();
+	}
 
+	draw(X1,cell_pos,show_shadow,show_lines,show_labels){
+		if (X1 !== this._lastX) {   // the board returns a new matrix only when the drawing changes
+			this.forward(X1);
+			this._lastX = X1;
+		}
+		const boardMatrix_not_empty = this.notEmpty;
 
 		push();
 
@@ -136,9 +147,9 @@ class Model_3{
 			push();
 			for(let j=0;j<this.L1_n.length;j++){
 				for(let i=0;i<783;i += 15){
-				  stroke(203, 241, 245,X1.toArray()[i][0]*455);
+				  stroke(203, 241, 245,this.xs[i]*455);
 				  strokeWeight(0.6);
-				  line(cell_pos[i]["centerX"],cell_pos[i]["centerY"],this.L1_n[j][0],this.L1_n[j][1]);
+				  line(cell_pos[i].x,cell_pos[i].y,this.L1_n[j][0],this.L1_n[j][1]);
 				}
 			}
 			pop();
@@ -304,8 +315,8 @@ class Model_3{
   			//strokeWeight(5);
   			noStroke();
 		    textAlign(CENTER, CENTER);
-		    textFont(arabic_font);
-		    text(this.toArabicDigit(this.highestIndex),1420,420);
+		    textFont(this.opts.font);
+		    text(this.opts.digits[this.highestIndex],1420,420);
 		}
 	    pop();
 
@@ -357,9 +368,9 @@ class Model_3{
 			let info = "Trained using JAX (Python)\n" +
 			             "Parameters: 16,595\n" +
 			             "Test Accuracy: 96%\n" +
-			             "Epochs: 2,000\n" +
+			             `Epochs: ${this.opts.epochs}\n` +
 			             "Loss Function: Cross-Entropy\n" +
-			             "Optimizer: Vanilla Gradient Descent (BGD)";
+			             `Optimizer: ${this.opts.optimizer}`;
 
 			textSize(15); textAlign(CENTER, CENTER); fill(255); textLeading(25);
 			text(info, 260, 690);
@@ -368,23 +379,13 @@ class Model_3{
 			push();
 			fill("#D3DAD9");
 			textSize(20); textAlign(CENTER, CENTER); fill(255); textLeading(25);
-			text("Arabic Digits", 270, 180);
+			text(this.opts.title, 270, 180);
 			pop();
 	    }
 
 	}
 
-	softmax(z) {
-	    const maxZ = math.max(z);
-	    const expZ = math.map(math.subtract(z, maxZ),exp);
-	    const sumExp = math.sum(expZ);
 
-	    return math.divide(expZ, sumExp);
-	}
-
-	toArabicDigit(number) {
-    return "٠١٢٣٤٥٦٧٨٩"[number];
-	}
 
 
 }

@@ -33,11 +33,11 @@ class Model_1{
 
 	}
 
-	draw(X1,cell_pos,show_shadow,show_lines,show_labels){
+	// Forward pass only (no drawing). X1: 784x1 math.js matrix. Returns the output layer.
+	forward(X1){
 
-		let arr = math.flatten(X1).toArray();
-
-		let boardMatrix_not_empty = !( arr.every(x => x === 0));
+		this.xs = math.flatten(X1).toArray();
+		this.notEmpty = !this.xs.every(x => x === 0);
 
 		this.Z1 = math.add(
 		  math.multiply(this.L1, X1),
@@ -65,7 +65,15 @@ class Model_1{
 		this.predictions = this.Z3_data.map(row => row[0]);
 
 		this.highestIndex = this.predictions.indexOf(Math.max(...this.predictions));
+		return this.predictions;
+	}
 
+	draw(X1,cell_pos,show_shadow,show_lines,show_labels){
+		if (X1 !== this._lastX) {   // the board returns a new matrix only when the drawing changes
+			this.forward(X1);
+			this._lastX = X1;
+		}
+		const boardMatrix_not_empty = this.notEmpty;
 
 		push();
 
@@ -109,9 +117,9 @@ class Model_1{
 			push();
 			for(let j=0;j<this.L1_n.length;j++){
 				for(let i=0;i<783;i += 15){
-				  stroke(203, 241, 245,X1.toArray()[i][0]*455);
+				  stroke(203, 241, 245,this.xs[i]*455);
 				  strokeWeight(0.6);
-				  line(cell_pos[i]["centerX"],cell_pos[i]["centerY"],this.L1_n[j][0],this.L1_n[j][1]);
+				  line(cell_pos[i].x,cell_pos[i].y,this.L1_n[j][0],this.L1_n[j][1]);
 				}
 			}
 			pop();

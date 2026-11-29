@@ -1,0 +1,54 @@
+// Runs each model's forward() from the browser code and compares it with tests/fixtures.json
+// (written by tests/make_fixtures.py from a NumPy forward pass).
+// Run from the repo root:  node tests/forward.test.mjs
+// Needs network once per run: it fetches the same Math.js file as index.html and checks its SRI hash.
+
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import vm from "node:vm";
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+
+const html = read("index.html");
+const [, mathUrl, mathSri] = html.match(/<script src="(https:[^"]*mathjs[^"]*)"\s+integrity="([^"]+)"/);
+const mathSrc = await (await fetch(mathUrl)).text();
+const sri = "sha384-" + createHash("sha384").update(mathSrc).digest("base64");
+if (sri !== mathSri) throw new Error(`Math.js hash mismatch: ${sri} != ${mathSri}`);
+
+// Only what the model constructors and forward() touch; drawing code is never called.
+const ctx = vm.createContext({ color: () => ({}), console });
+vm.runInContext(mathSrc, ctx);
+const files = ["models/nn.js", "models/model_1/model_1.js", "models/model_2/model_2.js",
+  "models/model_3/model_3.js", "models/model_5/model_5.js", "models/model_6/model_6.js",
+  "models/model_7/model_7.js"];
+for (const f of files) vm.runInContext(read(f), ctx, { filename: f });
+
+const json = (n) => JSON.parse(read(`models/model_${n}/mnist_model_${n}.json`));
+const mods = vm.runInContext(`(w) => ({
+  1: new Model_1(w[1]), 2: new Model_2(w[2]), 3: new Model_3(w[3], {}), 4: new Model_3(w[4], {}),
+  5: new Model_5(w[5]), 6: new Model_6(w[6]), 7: new Model_7(w[7]),
+})`, ctx)(Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, json(n)])));
+
+const fx = JSON.parse(read("tests/fixtures.json"));
+const col = (x) => ctx.math.matrix(x.map((v) => [v]));
+const TOL = 1e-9;
+let failed = 0;
+const check = (name, got, want) => {
+  const err = Math.max(...want.map((w, i) => Math.abs(w - got[i])));
+  const ok = got.length === want.length && err < TOL;
+  if (!ok) failed++;
+  console.log(`${ok ? "ok  " : "FAIL"} ${name} (max abs error ${err.toExponential(1)})`);
+};
+
+for (const n of ["1", "2", "3", "4", "6", "7"]) {
+  fx.inputs.forEach((x, i) => check(`model ${n} input ${i}`, mods[n].forward(col(x)), fx.expected[n][i]));
+}
+for (const { pair: [a, b], dist } of fx.expected["5"]) {
+  check(`model 5 pair ${a},${b}`, [mods[5].forward(col(fx.inputs[a]), col(fx.inputs[b]))], [dist]);
+}
+
+if (failed) {
+  console.log(`${failed} check(s) failed`);
+  process.exit(1);
+}
+console.log("all checks passed");

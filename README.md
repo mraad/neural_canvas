@@ -128,9 +128,9 @@ For Models 1 to 4, the predicted digit is the output neuron with the highest val
 
 Model 5 works differently. It is a Siamese network: it has no digit prediction. Instead, the same network (shared weights) maps each of two drawn digits to a 32-dimensional embedding, and the Euclidean distance between the two embeddings measures how different the drawings are. A small distance means the network considers the two drawings similar, and a large distance means it considers them different. The visualization shows two drawing boards, one network column per input, the two embeddings on the right, and a colored distance bar that goes from green (similar) through blue to red (different). Training used contrastive loss, which pulls embeddings of matching pairs together and pushes non-matching pairs apart. Because 40 neurons per hidden layer would not fit on screen, each hidden layer shows a subset of its neurons, with dots standing in for the hidden ones.
 
-Model 6 is a convolutional neural network. The 28×28 drawing is convolved with eight 3×3 filters (stride 1, no padding), producing eight 26×26 feature maps. These pass through ReLU and are then reduced to 13×13 by 2×2 max pooling. The 1,352 pooled values (13 × 13 × 8) are flattened and fed to two fully connected layers of 40 neurons each, followed by a 10-neuron softmax output, and the prediction is the output neuron with the highest probability. The visualization shows all eight filters as small heat maps in three stages: the convolution output before ReLU (mid-gray is zero, brighter is positive, darker is negative), the same map after ReLU, and the pooled map. Each map is scaled by its own maximum, so brightness can be compared within a map but not across filters. The two dense layers show a subset of their neurons (12 of 40), with dots standing in for the rest.
+Model 6 is a convolutional neural network. The 28×28 drawing is convolved with eight 3×3 filters (stride 1, no padding), producing eight 26×26 feature maps. These pass through ReLU and are then reduced to 13×13 by 2×2 max pooling. The 1,352 pooled values (13 × 13 × 8) are flattened and fed to two fully connected layers of 40 neurons each, followed by a 10-neuron softmax output, and the prediction is the output neuron with the highest probability. The visualization shows, for the same centered 28×28 input that the network classifies, all eight filters as small heat maps in three stages: the convolution output before ReLU (mid-gray is zero, brighter is positive, darker is negative), the same map after ReLU, and the pooled map. Each map is scaled by its own maximum, so brightness can be compared within a map but not across filters. The two dense layers show a subset of their neurons (12 of 40), with dots standing in for the rest.
 
-Model 7 is a deeper CNN that classifies sketches instead of digits. It was trained on 20 categories from the Quick, Draw! dataset: apple, eye, cell phone, hat, face, moon, sun, cup, ice cream, pencil, ear, book, lollipop, leaf, t-shirt, car, palm tree, tree, line and mountain. The 28×28 drawing is convolved with sixteen 3×3 filters (26×26 maps), passed through ReLU and reduced to 13×13 by 2×2 max pooling. A second convolution with thirty-two 3×3 filters (each spanning all 16 channels) produces 11×11 maps, which pass through ReLU and a second 2×2 max pooling to give 5×5×32, or 800 values. These are flattened and fed to two fully connected layers of 60 and 40 neurons, followed by a 20-neuron softmax output, and the name of the class with the highest probability is shown in the prediction box. The visualization draws the post-ReLU maps of all 16 first-layer filters (26×26) and all 32 second-layer filters (11×11, in two columns), computed from the board's raw pixel array as in Model 6. Unlike Model 6, it does not show the pre-ReLU or pooled maps. Each map is scaled by its own maximum, so brightness can be compared within a map but not across filters. The dense layers show a subset of their neurons (12 of 60 and 12 of 40), with dots standing in for the rest, and all 20 output probabilities are displayed.
+Model 7 is a deeper CNN that classifies sketches instead of digits. It was trained on 20 categories from the Quick, Draw! dataset: apple, eye, cell phone, hat, face, moon, sun, cup, ice cream, pencil, ear, book, lollipop, leaf, t-shirt, car, palm tree, tree, line and mountain. The 28×28 drawing is convolved with sixteen 3×3 filters (26×26 maps), passed through ReLU and reduced to 13×13 by 2×2 max pooling. A second convolution with thirty-two 3×3 filters (each spanning all 16 channels) produces 11×11 maps, which pass through ReLU and a second 2×2 max pooling to give 5×5×32, or 800 values. These are flattened and fed to two fully connected layers of 60 and 40 neurons, followed by a 20-neuron softmax output, and the name of the class with the highest probability is shown in the prediction box. The visualization draws the post-ReLU maps of all 16 first-layer filters (26×26) and all 32 second-layer filters (11×11, in two columns), computed from the same centered 28×28 input that the network classifies, as in Model 6. Unlike Model 6, it does not show the pre-ReLU or pooled maps. Each map is scaled by its own maximum, so brightness can be compared within a map but not across filters. The dense layers show a subset of their neurons (12 of 60 and 12 of 40), with dots standing in for the rest, and all 20 output probabilities are displayed.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -205,6 +205,16 @@ p5.js and Math.js are loaded from the jsDelivr CDN, so an internet connection is
    ```
 4. Open `http://localhost:8000` in your browser
 
+### Tests
+
+The test runs each model's forward pass from the browser code in Node.js and compares the outputs with a NumPy reference. It needs Node.js 18 or newer and a network connection (it fetches the same Math.js file as `index.html` and checks its integrity hash).
+
+```sh
+node tests/forward.test.mjs
+```
+
+After you change a model's weights, regenerate the expected outputs with `python3 tests/make_fixtures.py` (needs NumPy).
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
@@ -247,21 +257,25 @@ _Try the [live demo](https://muhammadessa2002.github.io/neural_canvas/) to see i
 │   ├── model_2/
 │   │   ├── model_2.js          # Model 2 (softmax / cross-entropy) forward pass and visualization
 │   │   └── mnist_model_2.json  # Trained weights and biases for Model 2
+│   ├── nn.js                   # Shared helpers: softmax, convolution, max pooling, flatten, feature-map display (MatrixBoard)
 │   ├── model_3/
-│   │   ├── model_3.js          # Model 3 (Eastern Arabic-Indic digits, 3 hidden layers)
-│   │   └── mnist_model_3.json  # Trained weights and biases for Model 3
+│   │   ├── model_3.js          # Models 3 and 4 (3 hidden layers); sketch.js passes each one its digit glyphs, font and info text
+│   │   └── mnist_model_3.json  # Trained weights and biases for Model 3 (Eastern Arabic-Indic digits)
 │   ├── model_4/
-│   │   ├── model_4.js          # Model 4 (Persian digits, 3 hidden layers, momentum training)
-│   │   └── mnist_model_4.json  # Trained weights and biases for Model 4
+│   │   └── mnist_model_4.json  # Trained weights and biases for Model 4 (Persian digits, momentum training)
 │   ├── model_5/
 │   │   ├── model_5.js          # Model 5 (Siamese network, two inputs, 32-D embeddings, distance readout)
 │   │   └── mnist_model_5.json  # Trained weights and biases for Model 5
 │   ├── model_6/
-│   │   ├── model_6.js          # Model 6 (CNN, 8 conv filters, feature-map display) and the MatrixBoard class used to draw the maps
+│   │   ├── model_6.js          # Model 6 (CNN, 8 conv filters, feature-map display)
 │   │   └── mnist_model_6.json  # Trained weights and biases for Model 6
 │   └── model_7/
 │       ├── model_7.js          # Model 7 (two-layer CNN, 16 + 32 conv filters, 20 Quick, Draw! classes)
 │       └── mnist_model_7.json  # Trained weights and biases for Model 7
+├── tests/
+│   ├── make_fixtures.py        # NumPy reference forward pass; writes fixtures.json
+│   ├── fixtures.json           # Test inputs and expected outputs for every model
+│   └── forward.test.mjs        # Runs each model's forward() and compares it with fixtures.json
 ├── fonts/                      # Roboto-Regular.ttf, NotoNaskhArabic-Regular.ttf, Parastoo-Regular.ttf
 ├── assets/                     # Logo, screenshots and background images (no_bg_logo.png, Screenshot_1.png, Screenshot_2.png, img_1.jpg ... img_5.jpg)
 └── LICENSE
@@ -348,12 +362,13 @@ If you want to train a model on your own data, such as MNIST digits again with a
    - Train using only NumPy, JAX or MATLAB.
    - Use no more than 4 hidden layers, counting convolutional layers.
    - Use no more than 60 neurons in each dense hidden layer.
-   - Implement the forward pass with plain matrix multiplication (`Z = W·A + b`), the same way the existing models do in Math.js (convolution layers are written as plain loops, as in `model_6.js` and `model_7.js`).
+   - Implement the forward pass with plain matrix multiplication (`Z = W·A + b`), the same way the existing models do in Math.js (convolution layers use the plain-loop helpers in `models/nn.js`, as `model_6.js` and `model_7.js` do).
 2. Fork the repository and add your JSON file (for example `mnist_model_8.json`) to a new `models/model_8/` folder.
-3. Create a new `model_8.js` in the same folder by copying the closest existing model file (`model_1.js` to `model_7.js`; use `model_5.js` as the starting point for a two-input comparison model, `model_6.js` for a single-layer convolutional one and `model_7.js` for a two-layer convolutional one) and adjusting the layer sizes, neuron positions, labels and info text to match your network. If your output labels are not digits, map the predicted index to your own characters, as `model_3.js` does with `toArabicDigit` and `model_4.js` does with `toFarsiDigit`. Include any font your script needs in the `fonts/` folder.
-4. Register the model in `index.html` (script tag), and in `sketch.js` (load the JSON in `preload()`, add a new instance to the `mods` array in `setup()`, make sure `draw()` calls it with the right inputs, and extend the key check in `keyPressed()` so its number key sets `active` to the new model).
-5. Update the [Models](#models) table in this README with your model's architecture, parameter count, loss function, optimizer and test accuracy.
-6. Open a pull request with a short description of the dataset and how you trained the model.
+3. Create a new `model_8.js` in the same folder by copying the closest existing model file (`model_1.js` to `model_7.js`; use `model_5.js` as the starting point for a two-input comparison model, `model_6.js` for a single-layer convolutional one and `model_7.js` for a two-layer convolutional one) and adjusting the layer sizes, neuron positions, labels and info text to match your network. If your output labels are not digits, map the predicted index to your own characters, as `model_3.js` does with the `digits` string that `sketch.js` passes to it for Models 3 and 4. Include any font your script needs in the `fonts/` folder.
+4. Register the model in `index.html` (script tag, after `models/nn.js`), and in `sketch.js` (load the JSON in `preload()`, add a new instance to the `mods` array in `setup()`, make sure `draw()` calls it with the right inputs, and extend the key check in `keyPressed()` so its number key sets `active` to the new model).
+5. Give your model a `forward()` method that returns its output, add it to `tests/make_fixtures.py` and `tests/forward.test.mjs`, and check that `node tests/forward.test.mjs` passes.
+6. Update the [Models](#models) table in this README with your model's architecture, parameter count, loss function, optimizer and test accuracy.
+7. Open a pull request with a short description of the dataset and how you trained the model.
 
 Please keep the JavaScript integration consistent with the existing models so the visualization stays easy to maintain. Bug reports and improvement ideas are also welcome as issues.
 

@@ -7,7 +7,6 @@ let default_font, arabic_font, farsi_font;
 let board1, board2, board3;
 let show_shadow = true;
 let show_lines = true;
-let dark_mode = true;
 let show_labels = true;
 
 const DESIGN_W = 1600;
@@ -55,14 +54,22 @@ function setup() {
   frameRate(30);
 
   // other options (rows, cols, cellSize, brushSize, colors...) use class defaults
-  let bSz = 2;
-  let bSp = 2;
   board1 = new DrawingBoard({ x: 100, y: 240, size: 330, brush: 15});
   board2 = new DrawingBoard({ x: 100, y: 130 });
   board3 = new DrawingBoard({ x: 100, y: 530 });
 
   bg_img = [img_4, img_5, img_1, img_2, img_3, "#222222", 0];
-  mods = [new Model_1(model1), new Model_2(model2), new Model_3(model3), new Model_4(model4), new Model_5(model5),new Model_6(model6),new Model_7(model7)];
+  mods = [
+    new Model_1(model1),
+    new Model_2(model2),
+    new Model_3(model3, { digits: "٠١٢٣٤٥٦٧٨٩", font: arabic_font, title: "Arabic Digits",
+                          epochs: "2,000", optimizer: "Vanilla Gradient Descent (BGD)" }),
+    new Model_3(model4, { digits: "۰۱۲۳۴۵۶۷۸۹", font: farsi_font, title: "Persian (Farsi) Digits",
+                          epochs: "200", optimizer: "Mini-batch Gradient Descent with Momentum" }),
+    new Model_5(model5),
+    new Model_6(model6),
+    new Model_7(model7),
+  ];
 
   // defined in your index.html; guarded so a missing function doesn't crash setup()
   if (typeof hideLoadingScreen === "function") hideLoadingScreen();
@@ -82,7 +89,6 @@ function draw() {
 
   push();
   rectMode(CENTER);
-  rotate(0);
   stroke(50);
   strokeWeight(1.5);
 
@@ -108,8 +114,6 @@ function draw() {
     board2.draw();
     board3.draw();
   } else {
-    if (active === 5) mods[5].raw = board1.getRawArray();
-    if (active === 6) mods[6].raw = board1.getRawArray();
     mods[active].draw(board1.getInputVector(), board1.getCellPositions(), show_shadow, show_lines, show_labels);
     board1.draw();
   }
@@ -119,9 +123,9 @@ function draw() {
     textSize(15); fill("#D3DAD9"); textLeading(40);
     text("Press C to clear the board.\t\t||\t\tPress 1 to 7 to change Model.\t\t||\t\tPress F to change Background.\t\t||\t\tPress S to turn off / on shadows.\t\t||\t\tPress L to turn off / on network lines.\t\t||\t\tPress N to turn off / on labels.", 0, 20);
     pop();
-
-    pop();
   }
+
+  pop();
 }
 
 function mousePressed() {

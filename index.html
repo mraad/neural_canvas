@@ -6,11 +6,37 @@
   <link rel="icon" type="image/png" href="assets/logo.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+  <script>
+    // Replace the loading text when something fails to load, instead of loading forever.
+    let loadMsg = null;
+    function applyLoadMsg() {
+      const p = document.querySelector("#loading-screen p");
+      if (p && loadMsg) p.textContent = loadMsg;
+    }
+    function showLoadError(msg) {
+      loadMsg = msg;
+      applyLoadMsg();
+    }
+    // A CDN script can fail while the page is still in <head>, before the text exists.
+    document.addEventListener("DOMContentLoaded", applyLoadMsg);
+    // capture: true also catches failed <script>/<img> loads, which do not bubble
+    let loadFailed = false;
+    window.addEventListener("error", () => {
+      loadFailed = true;
+      showLoadError("Failed to load. Serve this folder over HTTP and check your connection.");
+    }, true);
+    // p5 file-load errors (JSON, fonts) are not window errors, so also time out
+    setTimeout(() => loadFailed || document.querySelector("#loading-screen.hidden") || showLoadError(
+      "Still loading... If this does not finish, serve this folder over HTTP and check your connection."), 20000);
+  </script>
+
   <!-- p5.js -->
-  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.min.js"
+          integrity="sha384-z1gVSMXLFv7PQ/p9ABycq4hkYmydtIb2aM6a4s+Xa2pp1DkEprxWCYZ145gFv3VA" crossorigin="anonymous"></script>
 
   <!-- Math.js -->
-  <script src="https://cdn.jsdelivr.net/npm/mathjs@14.0.1/lib/browser/math.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@14.0.1/lib/browser/math.js"
+          integrity="sha384-h89MtFxYUpvSrN4/iHXHDPFENeYlne1rtRmGo4hHOgWSK6lf1RFrdMccVRSbMiPl" crossorigin="anonymous"></script>
 
   <style>
     html, body {
@@ -103,10 +129,10 @@
   <!-- Your p5.js sketch -->
   <script src="sketch.js"></script>
   <script src="drawingboard/drawingboard.js"></script>
+  <script src="models/nn.js"></script>
   <script src="models/model_1/model_1.js"></script>
   <script src="models/model_2/model_2.js"></script>
   <script src="models/model_3/model_3.js"></script>
-  <script src="models/model_4/model_4.js"></script>
   <script src="models/model_5/model_5.js"></script>
   <script src="models/model_6/model_6.js"></script>
   <script src="models/model_7/model_7.js"></script>

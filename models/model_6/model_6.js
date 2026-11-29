@@ -1,16 +1,5 @@
 class Model_6 {
     constructor(para) {
-        this.Z1 = null;
-        this.C1 = null;
-        this.A1 = null;
-        this.Z2 = null;
-        this.A2 = null;
-        this.Z3 = null;
-        this.A3 = null;
-        this.Z4 = null;
-        this.raw = null;
-        this.probs = null;
-
         this.K1 = math.matrix(para.K1);
         this.b1 = math.matrix(para.b1);
 
@@ -39,90 +28,72 @@ class Model_6 {
 
 		for (let i = 0; i < 10; i++) { this.L3_n.push([1200, y3]); y3 += 65;}
 
-        // Which of the 8 filters to display
-        this.filter = 0;
-        this.featureBoards = [];
-
         this.featureBoards = [];  // conv output, before ReLU   (26x26)
 		this.reluBoards = [];     // after ReLU                 (26x26)
 		this.poolBoards = [];     // after max pooling          (13x13)
 
 		let Y = 160;
 		for (let i = 0; i < 8; i++) {
-		    this.featureBoards.push(new MatrixBoard({
-		        x: 460, y: Y, rows: 26, cols: 26, cellSize: 3,
-		        gridLineColor: null, enabled: false
-		    }));
-		    this.reluBoards.push(new MatrixBoard({
-		        x: 560, y: Y, rows: 26, cols: 26, cellSize: 3,
-		        gridLineColor: null, enabled: false
-		    }));
-		    this.poolBoards.push(new MatrixBoard({
-		        x: 730, y: Y+20, rows: 13, cols: 13, cellSize: 3,
-		        gridLineColor: null, enabled: false
-		    }));
+		    this.featureBoards.push(new MatrixBoard({ x: 460, y: Y, rows: 26, cols: 26, cellSize: 3 }));
+		    this.reluBoards.push(new MatrixBoard({ x: 560, y: Y, rows: 26, cols: 26, cellSize: 3 }));
+		    this.poolBoards.push(new MatrixBoard({ x: 730, y: Y+20, rows: 13, cols: 13, cellSize: 3 }));
 		    Y += 80;
 		}
     }
 
-    draw(X1, cell_pos, show_shadow, show_lines, show_labels) {
-        const x = math.reshape(math.flatten(X1), [28, 28]).toArray
-            ? math.reshape(math.flatten(X1), [28, 28]).toArray()
-            : math.reshape(math.flatten(X1), [28, 28]);
+    // Forward pass only (no drawing). X1: 784x1 math.js matrix. Returns the 10 output probabilities.
+    forward(X1) {
+        const x = math.reshape(math.flatten(X1), [28, 28]).toArray();
+        this.empty = x.every(row => row.every(v => v === 0));
 
         // Conv block: (28,28) -> (26,26,8) -> (13,13,8)
-        this.Z1 = this.conv2d(x, this.K1, this.b1);
-        this.C1 = math.map(this.Z1, x => Math.max(0, x));
-        this.A1 = this.maxPool(this.C1);
+        this.Z1 = conv2d(x, this.K1, this.b1);
+        this.C1 = math.map(this.Z1, v => Math.max(0, v));
+        this.A1 = maxPool(this.C1);
 
         // Dense block
-        const a1 = this.flatten(this.A1);
-
-        this.Z2 = math.add(
-		  math.multiply(this.L2, a1),
-		  this.b2
-		  );
-
-        this.A2 = math.map(this.Z2, x => Math.max(0, x));
+        this.Z2 = math.add(math.multiply(this.L2, flattenHWC(this.A1)), this.b2);
+        this.A2 = math.map(this.Z2, v => Math.max(0, v));
         this.A2_data = this.A2.toArray();
 
-        this.Z3 = this.Z3 = math.add(
-		  math.multiply(this.L3, this.A2),
-		  this.b3
-		  );
-
-        this.A3 = math.map(this.Z3, x => Math.max(0, x));
+        this.Z3 = math.add(math.multiply(this.L3, this.A2), this.b3);
+        this.A3 = math.map(this.Z3, v => Math.max(0, v));
         this.A3_data = this.A3.toArray();
 
-        this.Z4 = math.add(
-		  math.multiply(this.L4, this.A3),
-		  this.b4
-		  );
-
-        this.A4 = this.softmax(math.flatten(this.Z4));
+        this.Z4 = math.add(math.multiply(this.L4, this.A3), this.b4);
+        this.A4 = softmax(math.flatten(this.Z4));
         this.A4_data = this.A4.toArray();
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        const rawX = this.raw ? math.reshape(this.raw, [28, 28]) : x;
-		const empty = rawX.every(row => row.every(v => v === 0));
-		if (empty) {
-		    for (let i = 0; i < 8; i++) {
-		        for (const board of [this.featureBoards[i], this.reluBoards[i], this.poolBoards[i]]) {
-		            board.clear();
-		            board.draw();
-		        }
-		    }
-		} else {
-		    const rawZ1 = this.conv2d(rawX, this.K1, this.b1);                // before ReLU
-		    const rawC1 = math.map(rawZ1, x => Math.max(0, x));               // after ReLU
-		    const rawA1 = this.maxPool(rawC1);                                // after max pooling
+        return this.A4_data;
+    }
 
-		    for (let i = 0; i < 8; i++) {
-		        this.showMap(this.featureBoards[i], rawZ1, i, true);
-		        this.showMap(this.reluBoards[i], rawC1, i);
-		        this.showMap(this.poolBoards[i], rawA1, i);
-		    }
-		}
-		////////////////////////////////////////////////////////////////////////////////////////////////////
+    // Copy the feature maps of the last forward pass into the boards.
+    updateMaps() {
+        for (let i = 0; i < 8; i++) {
+            if (this.empty) {
+                this.featureBoards[i].clear();
+                this.reluBoards[i].clear();
+                this.poolBoards[i].clear();
+            } else {
+                this.featureBoards[i].setMatrix(featureMap(this.Z1, i, true));
+                this.reluBoards[i].setMatrix(featureMap(this.C1, i));
+                this.poolBoards[i].setMatrix(featureMap(this.A1, i));
+            }
+        }
+    }
+
+    draw(X1, cell_pos, show_shadow, show_lines, show_labels) {
+        if (X1 !== this._lastX) {   // the board returns a new matrix only when the drawing changes
+            this.forward(X1);
+            this.updateMaps();
+            this._lastX = X1;
+        }
+        const empty = this.empty;
+
+        for (let i = 0; i < 8; i++) {
+            this.featureBoards[i].draw();
+            this.reluBoards[i].draw();
+            this.poolBoards[i].draw();
+        }
 
 		push();
 		if(show_labels){
@@ -360,375 +331,7 @@ class Model_6 {
         
     }
 
-    // Slice channel f from A, normalize it, and draw it on the given board
-	showMap(board, A, f, signed = false) {
-	    board.setMatrix(this.featureMap(A, f, signed));
-	    board.draw();
-	}
-
-    // ---------- feature map display ----------
-
-    // Pick one channel from [H][W][F] and scale it to 0..1 for the board
-    featureMap(A, f, signed = false) {
-	    const m = A.map(row => row.map(pix => pix[f]));
-
-	    if (signed) {
-	        let maxAbs = 0;
-	        for (const row of m) for (const v of row) maxAbs = Math.max(maxAbs, Math.abs(v));
-	        return maxAbs > 0
-	            ? m.map(row => row.map(v => 0.5 + v / (2 * maxAbs)))
-	            : m.map(row => row.map(() => 0.5));
-	    }
-
-	    let max = 0;
-	    for (const row of m) for (const v of row) max = Math.max(max, v);
-	    return max > 0 ? m.map(row => row.map(v => v / max)) : m;
-	}
-
-    // ---------- layers ----------
-
-    // VALID convolution, stride 1. x: [H][W], K: [kh][kw][1][F], b: [F]
-    conv2d(x, K, b) {
-        const k = K.toArray();
-        const bias = math.flatten(b).toArray();
-        const kh = k.length, kw = k[0].length, F = bias.length;
-        const H = x.length - kh + 1;
-        const W = x[0].length - kw + 1;
-
-        const out = [];
-        for (let i = 0; i < H; i++) {
-            const row = [];
-            for (let j = 0; j < W; j++) {
-                const pix = new Array(F);
-                for (let f = 0; f < F; f++) {
-                    let s = bias[f];
-                    for (let di = 0; di < kh; di++)
-                        for (let dj = 0; dj < kw; dj++)
-                            s += x[i + di][j + dj] * k[di][dj][0][f];
-                    pix[f] = s;
-                }
-                row.push(pix);
-            }
-            out.push(row);
-        }
-        return out;
-    }
-
-    maxPool(a, size = 2) {
-        const H = Math.floor(a.length / size);
-        const W = Math.floor(a[0].length / size);
-        const F = a[0][0].length;
-
-        const out = [];
-        for (let i = 0; i < H; i++) {
-            const row = [];
-            for (let j = 0; j < W; j++) {
-                const pix = new Array(F);
-                for (let f = 0; f < F; f++) {
-                    let m = -Infinity;
-                    for (let di = 0; di < size; di++)
-                        for (let dj = 0; dj < size; dj++)
-                            m = Math.max(m, a[i * size + di][j * size + dj][f]);
-                    pix[f] = m;
-                }
-                row.push(pix);
-            }
-            out.push(row);
-        }
-        return out; 
-    }
-
-    // [H][W][C] -> column vector (H*W*C, 1) in NHWC order
-    flatten(a) {
-        const flat = [];
-        for (const row of a)
-            for (const pix of row)
-                for (const v of pix) flat.push(v);
-        return math.reshape(math.matrix(flat), [flat.length, 1]);
-    }
-
-    softmax(z) {
-        const maxZ = math.max(z);
-        const expZ = math.map(math.subtract(z, maxZ), v => Math.exp(v));
-        return math.divide(expZ, math.sum(expZ));
-    }
-
     predict() {
-        const p = this.A4.toArray();
-        const digit = p.indexOf(Math.max(...p));
-        return digit;
+        return this.A4_data.indexOf(Math.max(...this.A4_data));
     }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-class MatrixBoard {
-  /**
-   * @param {Object} options
-   * @param {number} [options.x=0]                 x of the board's top-left corner (design coords)
-   * @param {number} [options.y=0]                 y of the board's top-left corner (design coords)
-   * @param {number} [options.rows=28]             number of rows
-   * @param {number} [options.cols=28]             number of columns
-   * @param {number} [options.cellSize=15]         width/height of each cell (px)
-   * @param {number} [options.brushSize=2]         brush radius in cells
-   * @param {number} [options.brushStep=0.01]      stroke sampling distance in cells
-   * @param {string} [options.backgroundColor="#000000"]  empty cell color
-   * @param {string} [options.drawColor="#ffffff"]        fully-drawn cell color
-   * @param {string|null} [options.gridLineColor="rgba(255, 255, 255, 0.08)"] grid line color (null = no lines)
-   * @param {string} [options.label=""]            optional label drawn above the board
-   * @param {boolean} [options.enabled=true]       if false, board ignores input
-   */
-  constructor(options = {}) {
-    const o = options;
-
-    // Layout
-    this.x = o.x ?? 0;
-    this.y = o.y ?? 0;
-    this.rows = o.rows ?? 28;
-    this.cols = o.cols ?? 28;
-    this.cellSize = o.cellSize ?? 15;
-
-    // Brush
-    this.brushSize = o.brushSize ?? 2;
-    this.brushStep = o.brushStep ?? 0.01;
-
-    // Appearance
-    this.backgroundColor = o.backgroundColor ?? "#000000";
-    this.drawColor = o.drawColor ?? "#ffffff";
-    this.gridLineColor = o.gridLineColor === undefined ? "rgba(255, 255, 255, 0.08)" : o.gridLineColor;
-    this.label = o.label ?? "";
-    this.enabled = o.enabled ?? true;
-
-    // State
-    this.matrix = null;        // math.js matrix (rows x cols)
-    this.isDrawing = false;
-    this.lastX = null;
-    this.lastY = null;
-    this.cellPositions = [];
-
-    // p5 colors (p5's color() must be called after the canvas exists,
-    // so create the board inside setup() or later)
-    this.bgCol = color(this.backgroundColor);
-    this.fgCol = color(this.drawColor);
-
-    this.buildCellPositions();
-    this.clear();
-  }
-
-  // -------------------------------------------------------------------------
-  // Configuration setters (each keeps internal data consistent)
-  // -------------------------------------------------------------------------
-  setPosition(x, y) {
-    this.x = x;
-    this.y = y;
-    this.buildCellPositions();
-  }
-
-  setCellSize(size) {
-    this.cellSize = size;
-    this.buildCellPositions();
-  }
-
-  setBrushSize(size) {
-    this.brushSize = size;
-  }
-
-  setColors(backgroundColor, drawColor) {
-    if (backgroundColor !== undefined) {
-      this.backgroundColor = backgroundColor;
-      this.bgCol = color(backgroundColor);
-    }
-    if (drawColor !== undefined) {
-      this.drawColor = drawColor;
-      this.fgCol = color(drawColor);
-    }
-  }
-
-  /** Change grid dimensions (this clears the board). */
-  setGridSize(rows, cols) {
-    this.rows = rows;
-    this.cols = cols;
-    this.buildCellPositions();
-    this.clear();
-  }
-
-  get width() {
-    return this.cols * this.cellSize;
-  }
-
-  get height() {
-    return this.rows * this.cellSize;
-  }
-
-  // -------------------------------------------------------------------------
-  // Rendering
-  // -------------------------------------------------------------------------
-  draw() {
-    push();
-
-    if (this.gridLineColor) {
-      stroke(this.gridLineColor);
-      strokeWeight(1);
-    } else {
-      noStroke();
-    }
-
-    for (let r = 0; r < this.rows; r++) {
-      for (let c = 0; c < this.cols; c++) {
-        const value = this.matrix.get([r, c]);
-        fill(lerpColor(this.bgCol, this.fgCol, value));
-        rect(this.x + c * this.cellSize, this.y + r * this.cellSize, this.cellSize, this.cellSize);
-      }
-    }
-
-    if (this.label) {
-      noStroke();
-      fill(255);
-      textSize(16);
-      textAlign(LEFT, BOTTOM);
-      text(this.label, this.x, this.y - 8);
-    }
-
-    pop();
-  }
-
-  // -------------------------------------------------------------------------
-  // Input handling
-  // Pass in coordinates in the same space the board is drawn in
-  // (i.e. your design coordinates: mx(), my() in sketch.js).
-  // -------------------------------------------------------------------------
-  mousePressed(px, py) {
-    if (!this.enabled) return false;
-    if (this.contains(px, py)) {
-      this.isDrawing = true;
-      this.lastX = px;
-      this.lastY = py;
-      this.stampBrush(px, py);
-      return true;
-    }
-    return false;
-  }
-
-  mouseDragged(px, py) {
-    if (!this.enabled || !this.isDrawing) return false;
-    this.drawStroke(this.lastX, this.lastY, px, py);
-    this.lastX = px;
-    this.lastY = py;
-    return true;
-  }
-
-  mouseReleased() {
-    this.isDrawing = false;
-    this.lastX = this.lastY = null;
-  }
-
-  // -------------------------------------------------------------------------
-  // Drawing helpers
-  // -------------------------------------------------------------------------
-  contains(px, py) {
-    return (
-      px >= this.x && px < this.x + this.width &&
-      py >= this.y && py < this.y + this.height
-    );
-  }
-
-  drawStroke(x0, y0, x1, y1) {
-    const distPx = dist(x0, y0, x1, y1);
-    const steps = max(1, ceil(distPx / (this.brushStep * this.cellSize)));
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      this.stampBrush(lerp(x0, x1, t), lerp(y0, y1, t));
-    }
-  }
-
-  stampBrush(px, py) {
-    const gx = (px - this.x) / this.cellSize;
-    const gy = (py - this.y) / this.cellSize;
-
-    const rMin = max(0, floor(gy - this.brushSize));
-    const rMax = min(this.rows - 1, ceil(gy + this.brushSize));
-    const cMin = max(0, floor(gx - this.brushSize));
-    const cMax = min(this.cols - 1, ceil(gx + this.brushSize));
-
-    for (let r = rMin; r <= rMax; r++) {
-      for (let c = cMin; c <= cMax; c++) {
-        const d = dist(c + 0.5, r + 0.5, gx, gy);
-        if (d > this.brushSize) continue;
-
-        const ratio = d / this.brushSize;
-        const intensity = 1 - ratio * ratio;
-        const current = this.matrix.get([r, c]);
-        if (intensity > current) {
-          this.matrix.set([r, c], constrain(intensity, 0, 1));
-        }
-      }
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // Public utilities
-  // -------------------------------------------------------------------------
-  clear() {
-    this.matrix = math.zeros(this.rows, this.cols);
-  }
-
-  /** Plain JS 2D array (rows x cols). */
-  getMatrix() {
-    return this.matrix.toArray();
-  }
-
-  /** Cloned math.js matrix (rows x cols). */
-  getMathMatrix() {
-    return this.matrix.clone();
-  }
-
-  /** Column vector (rows*cols x 1), e.g. [784, 1] for a 28x28 board. */
-  getInputVector() {
-    return math.reshape(math.flatten(this.matrix), [this.rows * this.cols, 1]);
-  }
-
-  /** Load values into the board from a 2D array (rows x cols) of 0..1 values. */
-  setMatrix(array2d) {
-    this.matrix = math.matrix(array2d);
-  }
-
-  buildCellPositions() {
-    this.cellPositions = [];
-    for (let r = 0; r < this.rows; r++) {
-      for (let c = 0; c < this.cols; c++) {
-        const cx = this.x + c * this.cellSize;
-        const cy = this.y + r * this.cellSize;
-        this.cellPositions.push({
-          index: r * this.cols + c,
-          row: r,
-          col: c,
-          x: cx,
-          y: cy,
-          centerX: cx + this.cellSize / 2,
-          centerY: cy + this.cellSize / 2,
-        });
-      }
-    }
-  }
-
-  getCellPositions() {
-    return this.cellPositions.map((cell) => ({ ...cell }));
-  }
 }

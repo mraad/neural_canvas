@@ -18,10 +18,6 @@ class DrawingBoard {
     this.small = createGraphics(this.MODEL, this.MODEL);
     this.small.pixelDensity(1);
 
-    this.raw = createGraphics(this.MODEL, this.MODEL);
-    this.raw.pixelDensity(1);
-    this._rawVec = new Array(this.MODEL * this.MODEL).fill(0);
-
     this.drawing = false;
     this.last = null;
     this._vec = new Array(this.MODEL * this.MODEL).fill(0);
@@ -78,17 +74,6 @@ class DrawingBoard {
     this._dirty = false;
     this.drawing = false;
     this.last = null;
-    this.raw.background(0);
-    this._rawVec.fill(0);
-  }
-
-  isEmpty() {
-    this.pg.loadPixels();
-    const px = this.pg.pixels;
-    for (let i = 0; i < px.length; i += 4) {
-      if (px[i] > 30 || px[i + 1] > 30 || px[i + 2] > 30) return false;
-    }
-    return true;
   }
 
   // ---------- model input ----------
@@ -103,12 +88,6 @@ class DrawingBoard {
     }
     if (!this._mat) this._mat = math.matrix(this._vec.map((v) => [v]));
     return this._mat;
-  }
-
-  // Same values as a plain flat array of 784 numbers.
-  getInputArray() {
-    this.getInputVector();
-    return this._vec;
   }
 
   // Centers of the 28x28 input cells in design coordinates, in the same order as the vector.
@@ -157,26 +136,7 @@ class DrawingBoard {
 
     this.small.loadPixels();
     const sp = this.small.pixels;
-    let total = 0;
-    for (let i = 0; i < sp.length; i += 4) total += sp[i];
-    if (total / (M * M * 255) > 0.5) {
-      for (let i = 0; i < sp.length; i += 4) {
-        const v = 255 - sp[i];
-        sp[i] = sp[i + 1] = sp[i + 2] = v;
-      }
-      this.small.updatePixels();
-    }
-
     for (let i = 0; i < M * M; i++) this._vec[i] = sp[i * 4] / 255;
-
-    this.raw.background(0);
-    this.raw.image(this.pg, 0, 0, M, M);
-    this.raw.loadPixels();
-    for (let i = 0; i < M * M; i++) this._rawVec[i] = this.raw.pixels[i * 4] / 255;
-  }
-  getRawArray() {
-    this.getInputVector();   // makes sure _process() has run
-    return this._rawVec;
   }
 
   // ---------- rendering ----------
@@ -205,15 +165,6 @@ class DrawingBoard {
       textSize(16);
       text(this.label, this.x + this.size / 2, this.y - 8);
     }
-    pop();
-  }
-
-  // Optional: the 28x28 image the model actually receives.
-  drawPreview(px, py, size = 84) {
-    this.getInputArray();
-    push();
-    noSmooth();
-    image(this.small, px, py, size, size);
     pop();
   }
 }

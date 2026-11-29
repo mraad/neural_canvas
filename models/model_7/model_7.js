@@ -1,23 +1,13 @@
 class Model_7 {
     constructor(para) {
-        this.Z1 = null;
-        this.C1 = null;
-        this.A1 = null;
-        this.Z2 = null;
-        this.A2 = null;
-        this.Z3 = null;
-        this.A3 = null;
-        this.Z4 = null;
-        this.raw = null;
-        this.probs = null;
-
         this.labels = ["apple","eye","cell phone","hat","face","moon","sun","cup","ice cream","pencil","ear","book","lollipop","leaf","t-shirt","car","palm tree","tree","line","mountain"];
 
+        // JSON numbers the dense layers L3..L5 after the two conv layers; they are stored here as L2..L4.
         this.K1 = math.matrix(para.K1);
         this.c1 = math.matrix(para.b1);
 
-        this.K2 = math.matrix(para.K2)
-        this.c2 = math.matrix(para.b2)
+        this.K2 = math.matrix(para.K2);
+        this.c2 = math.matrix(para.b2);
 
         this.L2 = math.matrix(para.L3);
         this.b2 = math.matrix(para.b3);
@@ -44,115 +34,72 @@ class Model_7 {
 
 		for (let i = 0; i < 20; i++) { this.L3_n.push([1200, y3]); y3 += 33;}
 
-        // Which of the 8 filters to display
-        this.filter = 0;
-        this.featureBoards = [];
-
-        this.featureBoards = [];  // conv output, before ReLU   (26x26)
-		this.featureBoards2 = [];    // after ReLU                 (26x26)
-		this.poolBoards = [];     // after max pooling          (13x13)
+        this.featureBoards = [];   // 1st conv after ReLU, 16 maps  (26x26)
+		this.featureBoards2 = [];  // 2nd conv after ReLU, 32 maps  (11x11)
 
 		let Y = 160;
 		for (let i = 0; i < 16; i++) {
-		    this.featureBoards.push(new MatrixBoard({
-		        x: 500, y: Y, rows: 26, cols: 26, cellSize: 1.5,
-		        gridLineColor: null, enabled: false
-		    }));
+		    this.featureBoards.push(new MatrixBoard({ x: 500, y: Y, rows: 26, cols: 26, cellSize: 1.5 }));
 		    Y += 40;
 		}
 
 		Y = 160;
 		for (let i = 0; i < 16; i++) {
-			let X = 670
-			for(let j=0;j<2;j++){
-				this.featureBoards2.push(new MatrixBoard({
-			        x: X, y: Y, rows: 11, cols: 11, cellSize: 3.2,
-			        gridLineColor: null, enabled: false
-			    }));
+			let X = 670;
+			for (let j = 0; j < 2; j++) {
+				this.featureBoards2.push(new MatrixBoard({ x: X, y: Y, rows: 11, cols: 11, cellSize: 3.2 }));
 				X += 60;
 			}
 		    Y += 40;
 		}
+    }
 
+    // Forward pass only (no drawing). X1: 784x1 math.js matrix. Returns the 20 output probabilities.
+    forward(X1) {
+        const x = math.reshape(math.flatten(X1), [28, 28]).toArray();
+        this.empty = x.every(row => row.every(v => v === 0));
+
+        // Conv block 1: (28,28) -> (26,26,16) -> (13,13,16)
+        this.conv1 = conv2d(x, this.K1, this.c1);
+        this.convrelu1 = math.map(this.conv1, v => Math.max(0, v));
+        this.pool1 = maxPool(this.convrelu1);
+
+        // Conv block 2: (13,13,16) -> (11,11,32) -> (5,5,32)
+        this.conv2 = conv2d(this.pool1, this.K2, this.c2);
+        this.convrelu2 = math.map(this.conv2, v => Math.max(0, v));
+        this.A1 = maxPool(this.convrelu2);
+
+        // Dense block
+        this.Z2 = math.add(math.multiply(this.L2, flattenHWC(this.A1)), this.b2);
+        this.A2 = math.map(this.Z2, v => Math.max(0, v));
+        this.A2_data = this.A2.toArray();
+
+        this.Z3 = math.add(math.multiply(this.L3, this.A2), this.b3);
+        this.A3 = math.map(this.Z3, v => Math.max(0, v));
+        this.A3_data = this.A3.toArray();
+
+        this.Z4 = math.add(math.multiply(this.L4, this.A3), this.b4);
+        this.A4 = softmax(math.flatten(this.Z4));
+        this.A4_data = this.A4.toArray();
+        return this.A4_data;
+    }
+
+    // Copy the post-ReLU feature maps of the last forward pass into the boards.
+    updateMaps() {
+        this.featureBoards.forEach((b, i) => this.empty ? b.clear() : b.setMatrix(featureMap(this.convrelu1, i)));
+        this.featureBoards2.forEach((b, i) => this.empty ? b.clear() : b.setMatrix(featureMap(this.convrelu2, i)));
     }
 
     draw(X1, cell_pos, show_shadow, show_lines, show_labels) {
+        if (X1 !== this._lastX) {   // the board returns a new matrix only when the drawing changes
+            this.forward(X1);
+            this.updateMaps();
+            this._lastX = X1;
+        }
+        const empty = this.empty;
 
-        const x = math.reshape(math.flatten(X1), [28, 28]).toArray
-            ? math.reshape(math.flatten(X1), [28, 28]).toArray()
-            : math.reshape(math.flatten(X1), [28, 28]);
-
-        // Conv block: (28,28) -> (26,26,8) -> (13,13,8) 
-        this.conv1 = this.conv2d(x, this.K1, this.c1);
-        this.convrelu1 = math.map(this.conv1, x => Math.max(0, x));
-        this.pool1 = this.maxPool(this.convrelu1);
-
-        this.conv2 = this.conv2d(this.pool1, this.K2, this.c2);
-        this.convrelu2 = math.map(this.conv2, x => Math.max(0, x));
-        this.A1 = this.maxPool(this.convrelu2);
-
-        // Dense block
-        const a1 = this.flatten(this.A1);
-
-        this.Z2 = math.add(
-		  math.multiply(this.L2, a1),
-		  this.b2
-		  );
-
-        this.A2 = math.map(this.Z2, x => Math.max(0, x));
-        this.A2_data = this.A2.toArray();
-
-        this.Z3 = this.Z3 = math.add(
-		  math.multiply(this.L3, this.A2),
-		  this.b3
-		  );
-
-        this.A3 = math.map(this.Z3, x => Math.max(0, x));
-        this.A3_data = this.A3.toArray();
-
-        this.Z4 = math.add(
-		  math.multiply(this.L4, this.A3),
-		  this.b4
-		  );
-
-        this.A4 = this.softmax(math.flatten(this.Z4));
-        this.A4_data = this.A4.toArray();
-
-
-        const rawX = this.raw ? math.reshape(this.raw, [28, 28]) : x;
-        const empty = rawX.every(row => row.every(v => v === 0));
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-		if (empty) {
-		    for (let i = 0; i < 16; i++) {
-		        for (const board of [this.featureBoards[i]]) {
-		            board.clear();
-		            board.draw();
-		        }
-		    }
-		    for (let i = 0; i < 32; i++) {
-		        for (const board of [this.featureBoards2[i]]) {
-		            board.clear();
-		            board.draw();
-		        }
-		    }
-		} else {
-		    const rawconv1 = this.conv2d(rawX, this.K1, this.c1);                // before ReLU
-		    const rawconvrelu1 = math.map(rawconv1, x => Math.max(0, x));               // after ReLU
-		    const rawpool1 = this.maxPool(rawconvrelu1);
-
-		    const rawconv2 = this.conv2d(rawpool1, this.K2, this.c2);                // before ReLU
-		    const rawconvrelu2 = math.map(rawconv2, x => Math.max(0, x));               // after ReLU
-		    const rawpool2 = this.maxPool(rawconvrelu2);
-
-		    for (let i = 0; i < 16; i++) {
-		        this.showMap(this.featureBoards[i], rawconvrelu1, i);
-		    }
-
-		    for (let i = 0; i < 32; i++) {
-		        this.showMap(this.featureBoards2[i],rawconvrelu2, i);
-		    }
-		}
-		////////////////////////////////////////////////////////////////////////////////////////////////////
+        for (const b of this.featureBoards) b.draw();
+        for (const b of this.featureBoards2) b.draw();
 
 		push();
 		if(show_labels){
@@ -391,111 +338,7 @@ class Model_7 {
         
     }
 
-    // Slice channel f from A, normalize it, and draw it on the given board
-	showMap(board, A, f, signed = false) {
-	    board.setMatrix(this.featureMap(A, f, signed));
-	    board.draw();
-	}
-
-    // ---------- feature map display ----------
-
-    // Pick one channel from [H][W][F] and scale it to 0..1 for the board
-    featureMap(A, f, signed = false) {
-	    const m = A.map(row => row.map(pix => pix[f]));
-
-	    if (signed) {
-	        let maxAbs = 0;
-	        for (const row of m) for (const v of row) maxAbs = Math.max(maxAbs, Math.abs(v));
-	        return maxAbs > 0
-	            ? m.map(row => row.map(v => 0.5 + v / (2 * maxAbs)))
-	            : m.map(row => row.map(() => 0.5));
-	    }
-
-	    let max = 0;
-	    for (const row of m) for (const v of row) max = Math.max(max, v);
-	    return max > 0 ? m.map(row => row.map(v => v / max)) : m;
-	}
-
-    // ---------- layers ----------
-
-    // VALID convolution, stride 1.
-    // x: [H][W] (1 channel) or [H][W][Cin];  K: [kh][kw][Cin][F];  b: [F]
-    conv2d(x, K, b) {
-        const k = K.toArray();
-        const bias = math.flatten(b).toArray();
-        const kh = k.length, kw = k[0].length, Cin = k[0][0].length, F = bias.length;
-        const multi = Array.isArray(x[0][0]);      // true when x is [H][W][C]
-        const H = x.length - kh + 1;
-        const W = x[0].length - kw + 1;
-
-        const out = [];
-        for (let i = 0; i < H; i++) {
-            const row = [];
-            for (let j = 0; j < W; j++) {
-                const pix = new Array(F);
-                for (let f = 0; f < F; f++) {
-                    let s = bias[f];
-                    for (let di = 0; di < kh; di++)
-                        for (let dj = 0; dj < kw; dj++)
-                            for (let c = 0; c < Cin; c++) {
-                                const v = multi ? x[i + di][j + dj][c] : x[i + di][j + dj];
-                                s += v * k[di][dj][c][f];
-                            }
-                    pix[f] = s;
-                }
-                row.push(pix);
-            }
-            out.push(row);
-        }
-        return out;
-    }
-
-    maxPool(a, size = 2) {
-        const H = Math.floor(a.length / size);
-        const W = Math.floor(a[0].length / size);
-        const F = a[0][0].length;
-
-        const out = [];
-        for (let i = 0; i < H; i++) {
-            const row = [];
-            for (let j = 0; j < W; j++) {
-                const pix = new Array(F);
-                for (let f = 0; f < F; f++) {
-                    let m = -Infinity;
-                    for (let di = 0; di < size; di++)
-                        for (let dj = 0; dj < size; dj++)
-                            m = Math.max(m, a[i * size + di][j * size + dj][f]);
-                    pix[f] = m;
-                }
-                row.push(pix);
-            }
-            out.push(row);
-        }
-        return out; 
-    }
-
-    // [H][W][C] -> column vector (H*W*C, 1) in NHWC order
-    flatten(a) {
-        const flat = [];
-        for (const row of a)
-            for (const pix of row)
-                for (const v of pix) flat.push(v);
-        return math.reshape(math.matrix(flat), [flat.length, 1]);
-    }
-
-    softmax(z) {
-        const maxZ = math.max(z);
-        const expZ = math.map(math.subtract(z, maxZ), v => Math.exp(v));
-        return math.divide(expZ, math.sum(expZ));
-    }
-
     predict() {
-	    const p = math.flatten(this.A4_data).valueOf ? math.flatten(this.A4_data).valueOf() : this.A4_data.flat();
-	    let best = -1, bestVal = -Infinity;
-	    for (let i = 0; i < p.length; i++) {
-	        const v = Number(p[i]);
-	        if (v > bestVal) { bestVal = v; best = i; }
-	    }
-	    return best;   // still -1 only if every value is NaN
-	}
+        return this.A4_data.indexOf(Math.max(...this.A4_data));
+    }
 }
