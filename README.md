@@ -197,8 +197,19 @@ the two embeddings is from 0 to 2.
 - Pairs of different digits have a median distance of 0.96.
 - A distance of less than about 0.74 is the best limit for "same digit".
 
-The bar on the right shows the distance. It is green for "same", blue at the 0.74 limit and red for
-"different". The figure shows a 7 and a 1 at a distance of 0.97.
+The bar on the right shows the distance. The bar length and the bar color change with the distance:
+
+| Distance | Bar color | Meaning |
+|---|---|---|
+| 0 to 0.25 | Green | Same digit |
+| 0.25 to 0.737 | Green, then blue | Same digit, less sure near 0.737 |
+| 0.737 | Blue | The limit between "same" and "different" |
+| 0.737 to 1.0 | Blue, then red | Different digits, more sure near 1.0 |
+| 1.0 or more | Red | Different digits |
+
+The limit 0.737 is the trained threshold in `training/results/m5_el0_th0_s0.metrics.json`. The value
+is also in `getColor()` in `models/model_5/model_5.js`. When you change the model 5 weights, change this
+value too. The figure shows a 7 and a 1 at a distance of 0.97.
 
 ![Model 5 with a 7 and a 1](assets/docs/model-5.jpg)
 
@@ -236,7 +247,7 @@ width. The board changes the drawing into model input in the same way that MNIST
 function `strokesToInput()` in `drawingboard/drawingboard.js` does this work.
 
 1. The board records each stroke as a list of points (a polyline). It keeps a point only after the pen
-   moves 2 pixels on the internal 280×280 buffer.
+   moves 2 pixels on the internal 280×280 buffer. It always keeps the point where the pen lifts.
 2. The function finds the box around all points.
 3. The function scales the drawing so that the box and the stroke fit in 20×20 cells.
 4. The function draws the strokes into the 28×28 grid with a round pen of width 2.4 cells. A cell gets
@@ -244,6 +255,10 @@ function `strokesToInput()` in `drawingboard/drawingboard.js` does this work.
 5. The function calculates the center of mass of the result.
 6. The function draws the strokes again, moved so that the center of mass is at the center of the grid.
    The move stops where the drawing would go out of the grid.
+
+Step 6 has a limit for each direction. The limit keeps the pen edge (half the pen width plus the
+0.5-cell falloff) inside the grid. Without the limit, a top-heavy 7 has its center of mass high, the
+move goes down, and the end of the tail goes out of the grid.
 
 The stroke width of 2.4 cells gives a measured width of 1.97 cells. MNIST digits have a median width of
 1.95 cells. Because of steps 3 and 4, the size and position of your drawing have almost no effect.
@@ -266,8 +281,9 @@ that the two copies give the same values.
 1. p5.js and Math.js from the jsDelivr CDN, with Subresource Integrity (SRI) hashes.
 2. `sketch.js`: the board, the controls, the scaling and the main draw loop.
 3. `drawingboard/drawingboard.js`: the `DrawingBoard` class and `strokesToInput()`.
-4. `models/nn.js`: shared functions (`softmax`, `conv2d`, `maxPool`, `flattenHWC`, `featureMap`) and
-   `MatrixBoard`, which draws one feature map.
+4. `models/nn.js`: shared math functions (`softmax`, `conv2d`, `maxPool`, `flattenHWC`, `featureMap`),
+   `MatrixBoard`, which draws one feature map, and the drawing functions that all models use (see
+   [Shared drawing functions](#shared-drawing-functions)).
 5. `models/model_1/model_1.js`, `model_3.js`, `model_5.js`, `model_6.js` and `model_7.js`.
 
 `sketch.js` loads the seven JSON weight files in `preload()`. It makes the list `mods` in `setup()`.
@@ -283,6 +299,46 @@ window.
 3. The model calls `forward()` only when it gets a new input object.
 4. `forward()` calculates all layers and keeps the values.
 5. `draw()` shows the layers with the kept values.
+
+The board keeps one cached input matrix in `_mat`. A new point, a new stroke or `clear()` sets `_mat` to
+`null`. The next call to `getInputVector()` runs `strokesToInput()` and makes a new matrix. All other
+calls return the same matrix. The models compare the matrix object with `X1 !== this._lastX`, so they do
+not compare 784 values in each frame.
+
+### Shared drawing functions
+
+`models/nn.js` contains four drawing functions. The model files use them for all repeated parts of the
+screen. Each function calls `push()` and `pop()`, so it does not change the drawing style of the caller.
+
+| Function | What it draws | Used by |
+|---|---|---|
+| `drawColumn(pos, values, opts)` | One layer: a box with the value for each neuron, or a small circle for a hidden neuron | Models 1 to 7 |
+| `drawLinks(a, b, values, rgb, alpha, lo, hi)` | A line from each neuron in layer `a` to each neuron in layer `b` | Models 1 to 7 |
+| `drawInputLines(cells, xs, nodes, alpha)` | A line from every 15th input cell to each first-layer neuron | Models 1 to 4 |
+| `label(text, x, y, size)` | Centered gray text, for example a layer name | Models 1 to 7 |
+
+![Layers of model 3 drawn with drawColumn and drawLinks](assets/docs/layers.jpg)
+
+*Model 3 layers. Each column is one `drawColumn()` call. The three circles in a column are the `dots`
+rows. Each set of lines between two columns is one `drawLinks()` call. The lines go brighter to the
+neurons with high values.*
+
+`drawColumn()` options:
+
+- `rgb`: the layer color at full strength.
+- `range`: the value that gets full strength. Smaller values get a darker box.
+- `cap`: the highest strength, from 0 to 1. The light pink layers use 0.6, so the white text stays
+  readable.
+- `w`, `h`, `radii`, `size`: box width, box height, corner radii and text size.
+- `dots`: `[first, count]`. These rows show a small circle in place of a box. The circles show that the
+  layer has more neurons than the screen shows.
+
+`drawLinks()` gives each line the color `rgb`. The alpha of a line to neuron `b[i]` is
+`map(values[i], lo, hi, 0, 1) × alpha`. The default values are `alpha = 255`, `lo = 0` and `hi = 0.8`.
+A neuron with a high value gets bright lines. A neuron with the value `lo` or less gets no visible lines.
+
+Model 5 shows two drawings in the same layers. Its first three layers have two values in each box, so
+model 5 draws these boxes and their lines in its own loops.
 
 ### Performance
 
@@ -311,6 +367,8 @@ different result.
 - Models 3 and 4 have no real pen data for test. Their training data has images and strokes that
   follow the skeleton of each image. The skeleton-stroke test gives 95.3% (model 3) and 95.6% (model 4).
 - In model 7, some classes look alike when you draw quickly, for example tree and palm tree.
+- The model 5 bar color uses a fixed threshold of 0.737. The page does not read this value from the
+  weight file.
 
 This project shows how a neural network works. It is not a production digit recognizer.
 
@@ -361,6 +419,10 @@ the training input the same as the browser input.
 | 5 | 93.6% | 98.4% | Pair ROC AUC, handwriting |
 | 6 | 89.8% | 92.9% | Handwriting, 14 writers |
 | 7 | 71.7% | 96.5% | Quick, Draw! test drawings |
+
+After the edge limit in step 6 of the board preprocessing, all seven models were trained again with the
+new input. No model improved by more than 0.06 points. The weights in this table score the same on the
+new input, so they did not change.
 
 These methods did not help on real handwriting: distillation from a larger teacher model, elastic
 distortion for models 2 and 6, and training on MNIST images only. `training/results/` contains the
@@ -452,7 +514,9 @@ Procedure:
 2. Put the weight file `mnist_model_8.json` in the folder.
 3. Copy the nearest model file into the folder as `model_8.js`. Use `model_5.js` for two inputs,
    `model_6.js` for one convolution layer and `model_7.js` for two convolution layers.
-4. Change the layer sizes, the neuron positions, the labels and the information text.
+4. Change the layer sizes, the neuron positions, the labels and the information text. Use
+   `drawColumn()`, `drawLinks()`, `drawInputLines()` and `label()` from `models/nn.js` for the layers,
+   the lines and the text.
 5. Give the model a `forward()` method that returns the output layer.
 6. Add a `<script>` tag for the file in `index.html`, after `models/nn.js`.
 7. Load the JSON file in `preload()` in `sketch.js`.
@@ -475,7 +539,7 @@ option `digits`.
 ├── drawingboard/
 │   └── drawingboard.js         # DrawingBoard class and strokesToInput() (the board preprocessing)
 ├── models/
-│   ├── nn.js                   # Shared math (softmax, conv2d, maxPool, flattenHWC, featureMap) and MatrixBoard
+│   ├── nn.js                   # Shared math, MatrixBoard, drawing functions (drawColumn, drawLinks, drawInputLines, label)
 │   ├── model_1/
 │   │   ├── model_1.js          # Models 1 and 2 (one class; sketch.js turns softmax on for model 2)
 │   │   └── mnist_model_1.json

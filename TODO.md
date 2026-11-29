@@ -51,7 +51,7 @@ Open work for this fork. Each item gives the reason. Items are in order of value
 
 ## Documentation
 
-- [ ] **Write `training/README.md` in the style of the main README** (short sentences, one action for
+- [x] **Write `training/README.md` in the style of the main README** (short sentences, one action for
   each step, one term for each thing).
 
 ## Original project
