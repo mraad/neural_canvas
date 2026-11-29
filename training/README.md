@@ -82,3 +82,20 @@ MNIST images only (`--stroke-frac 0`), and, for Models 2 and 6, elastic distorti
 
 The previous Model 7 was trained on Quick, Draw!'s own 28×28 bitmaps, which are drawn differently from the
 board's input; on board-style input it reached 71.7%. Full tables: `results/sweeps_phase2.txt`.
+
+## Models 3 and 4
+
+MADBase (Arabic, 60,000 + 10,000 images, offered free of charge, no licence stated) and Hoda (Persian,
+60,000 + 20,000 images, research and non-commercial use only) have no pen data. `prep_images.py`
+turns each image into MNIST format and into strokes: the digit is thinned to a one-pixel skeleton and
+neighbouring skeleton pixels become segments, drawn with the board's rasterizer. Runs are picked by
+skeleton-stroke validation accuracy (the last 10% of each training set); there is no real pen test.
+
+| Model | Command options | Image test | Skeleton-stroke test | Shipped before (image / strokes) |
+|---|---|---|---|---|
+| 3 | `--model 3 --task arabic --stroke-frac 0.5 --elastic 0 --thickness 0 --seed 0` | 98.27 | 95.25 | 94.99 / 89.98 |
+| 4 | `--model 3 --task persian --stroke-frac 0.5 --elastic 0 --thickness 0 --seed 0` | 97.41 | 95.64 | 54.86 / 51.75 |
+
+The previous Model 4 scored 55% on Hoda: it was most likely trained on a different Persian digit set.
+Full table: `results/sweeps_models34.txt`. Downloads: `madbase/{train,test}.parquet` from the Hugging Face
+mirror `MagedSaeed/MADBase`, `hoda/{train,test}.cdb` from the `DigitDB` folder of HodaDatasetReader.

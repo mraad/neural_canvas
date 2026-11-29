@@ -160,7 +160,7 @@ class Model_7 {
 				circle(this.L1_n[i][0],this.L1_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let c1 = map(this.A2_data[i],0,12,0,1);
+				let c1 = map(this.A2_data[i],0,12,0,1,true);
 				stroke(100,100,255);
 				strokeWeight(1);
 				fill(c1*100,c1*100,c1*255);
@@ -185,7 +185,7 @@ class Model_7 {
 				circle(this.L2_n[i][0],this.L2_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(this.A3_data[i][0],0,18,0,1);
+				let colo = map(this.A3_data[i][0],0,18,0,0.6,true);
 				stroke(255,209,209);
 				strokeWeight(1);
 				fill(colo*255,colo*209,colo*209);
@@ -204,7 +204,7 @@ class Model_7 {
 		push();
 		for(let i=0;i<this.L3_n.length;i++){
 		  rectMode(CENTER,CENTER);
-		  let colo = map(this.A4_data[i],0,1,0,1);
+		  let colo = map(this.A4_data[i],0,1,0,1,true);
 		  stroke(255,62,87);
 		  strokeWeight(1);
 		  fill(colo*255,colo*62,colo*87);

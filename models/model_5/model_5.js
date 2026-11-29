@@ -300,7 +300,7 @@ class Model_5{
 				circle(this.L2_n[i][0],this.L2_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(A2_arr[0][i][0],0,8,0,1);
+				let colo = map(A2_arr[0][i][0],0,8,0,1,true);
 				stroke(255,209,209);
 				strokeWeight(1);
 				fill(0);
@@ -326,7 +326,7 @@ class Model_5{
 				circle(this.L3_n[i][0],this.L3_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(A3_arr[0][i][0],0,20,0,1);
+				let colo = map(A3_arr[0][i][0],0,20,0,1,true);
 				stroke(255,62,87);
 				strokeWeight(1);
 				fill(0);
@@ -352,7 +352,7 @@ class Model_5{
 				circle(this.L4_n[i][0],this.L4_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(A4_arr[0][i][0],0,1,0,1);
+				let colo = map(A4_arr[0][i][0],0,1,0,1,true);
 				stroke(76, 35, 101);
 				strokeWeight(1);
 				fill(colo*76,colo*35,colo*101);
@@ -377,7 +377,7 @@ class Model_5{
 				circle(this.L5_n[i][0],this.L5_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(A4_arr[1][i][0],0,1,0,1);
+				let colo = map(A4_arr[1][i][0],0,1,0,1,true);
 				stroke(76, 35, 101);
 				strokeWeight(1);
 				fill(colo*76,colo*35,colo*101);

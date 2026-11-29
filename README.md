@@ -109,7 +109,7 @@ Everything runs client-side using [p5.js](https://p5js.org/) for rendering and [
 
 ### Models
 
-Models 1 to 5 are fully connected networks using ReLU activations in the hidden layers, and Models 6 and 7 are convolutional neural networks (CNNs) with a fully connected head. Models 1, 2 and 6 were retrained on a GPU with JAX and mini-batch Adam (40,000 steps of 256 examples) on MNIST images plus MNIST digits redrawn from pen strokes with the board's own rasterizer (see [Training](#training)), Models 5 and 7 were retrained the same way (Model 5 on the same digit data, Model 7 on Quick, Draw! drawings as pen strokes, 100,000 steps), Model 3 was trained with plain gradient descent for 2,000 epochs, and Model 4 with mini-batch gradient descent with momentum for 200 epochs.
+Models 1 to 5 are fully connected networks using ReLU activations in the hidden layers, and Models 6 and 7 are convolutional neural networks (CNNs) with a fully connected head. Models 1, 2 and 6 were retrained on a GPU with JAX and mini-batch Adam (40,000 steps of 256 examples) on MNIST images plus MNIST digits redrawn from pen strokes with the board's own rasterizer (see [Training](#training)), Models 5 and 7 were retrained the same way (Model 5 on the same digit data, Model 7 on Quick, Draw! drawings as pen strokes, 100,000 steps), and Models 3 and 4 were retrained the same way on the MADBase (Arabic) and Hoda (Persian) digit datasets, whose images were also turned into strokes by tracing each digit's skeleton.
 
 | | Model 1 | Model 2 | Model 3 | Model 4 | Model 5 | Model 6 | Model 7 |
 |---|---|---|---|---|---|---|---|
@@ -119,9 +119,9 @@ Models 1 to 5 are fully connected networks using ReLU activations in the hidden 
 | Parameters | 16,330 | 33,450 | 16,595 | 16,595 | 35,992 | 56,250 | 56,120 |
 | Output | Raw scores | Softmax probabilities | Softmax probabilities | Softmax probabilities | 32-D embedding (no softmax) | Softmax probabilities | Softmax probabilities |
 | Loss function | Mean Squared Error | Cross-Entropy | Cross-Entropy | Cross-Entropy | Contrastive Loss | Cross-Entropy | Cross-Entropy |
-| Optimizer | Mini-batch Adam | Mini-batch Adam | Vanilla Gradient Descent | Mini-batch Gradient Descent with Momentum | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam |
-| Epochs | 40,000 steps | 40,000 steps | 2,000 | 200 | 40,000 steps | 40,000 steps | 100,000 steps |
-| Test accuracy | 94% | 98% | 96% | 96% | 98% (pairs) | 99% | 96% |
+| Optimizer | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam |
+| Epochs | 40,000 steps | 40,000 steps | 40,000 steps | 40,000 steps | 40,000 steps | 40,000 steps | 100,000 steps |
+| Test accuracy | 94% | 98% | 98% | 97% | 98% (pairs) | 99% | 96% |
 | Training | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) |
 
 For Models 1 to 4, the predicted digit is the output neuron with the highest value. In the visualization, Model 2 draws its hidden layers as two columns of neurons to represent the wider layers, and Model 3 shows the additional third hidden layer and renders its prediction in Eastern Arabic-Indic script using the Noto Naskh Arabic font. Model 4 uses the same layer layout as Model 3 but renders its prediction in Persian (Farsi) script using the Parastoo font, which matters because the Persian glyphs for 4, 5 and 6 differ from the Arabic-Indic ones.
@@ -138,7 +138,7 @@ Model 7 is a deeper CNN that classifies sketches instead of digits. It was train
 
 ### Accuracy and Limitations
 
-Models 1, 2 and 6 were trained on the MNIST handwritten digit dataset, Model 3 was trained on a handwritten Eastern Arabic-Indic digit dataset, and Model 4 was trained on a handwritten Persian (Farsi) digit dataset, all in the same 28×28 format. Model 5 uses the same 28×28 input format and was trained on pairs of digit images. Model 7 was trained on 28×28 grayscale sketches from 20 Quick, Draw! categories rather than on digits. The test accuracies reported above (roughly 91% to 98%) were measured on held-out test data from those datasets.
+Models 1, 2 and 6 were trained on the MNIST handwritten digit dataset, Model 3 was trained on MADBase (Eastern Arabic-Indic digits, offered free of charge by the American University in Cairo), and Model 4 on the Hoda dataset (Persian digits, licensed for research and non-commercial use only), all in the same 28×28 format. Model 5 uses the same 28×28 input format and was trained on pairs of digit images. Model 7 was trained on 28×28 grayscale sketches from 20 Quick, Draw! categories rather than on digits. The test accuracies reported above (roughly 91% to 98%) were measured on held-out test data from those datasets.
 
 Real-time drawing on the board can behave differently from those test results. Digits drawn with a mouse or finger are often thicker, thinner, smaller, larger or more off-center than the images the models were trained on, and the brush has its own look compared to scanned handwriting. The board reduces this gap the way MNIST itself was made: it scales your drawing to fit a 20×20 box, redraws it with a fixed stroke width close to that of MNIST digits (whatever size you drew it at), and moves its center of mass to the middle of the 28×28 grid. Models 1, 2 and 6 were also trained on digits drawn as pen strokes, and were chosen by their accuracy on real tablet handwriting (the UCI pen-based digits). On handwriting from 14 writers they never saw, they score 81% (Model 1), 91% (Model 2) and 93% (Model 6). Because of this, the models may produce unexpected predictions or fluctuating values while you draw, and they will often be less accurate in the browser than their test accuracy suggests. This project is meant as a visual way to understand how a network works, not as a production-grade digit recognizer.
 
@@ -442,6 +442,10 @@ Project Link: [https://github.com/MuhammadEssa2002/neural_canvas](https://github
 * [Parastoo font](https://fonts.google.com/specimen/Parastoo)
 * [Roboto font](https://fonts.google.com/specimen/Roboto)
 * [MNIST handwritten digit database](http://yann.lecun.com/exdb/mnist/)
+* [MNIST digits stroke sequence data](https://github.com/edwin-de-jong/mnist-digits-stroke-sequence-data) (Edwin de Jong)
+* [UCI pen-based recognition of handwritten digits](https://archive.ics.uci.edu/dataset/81/pen+based+recognition+of+handwritten+digits)
+* [MADBase Arabic handwritten digits](https://datacenter.aucegypt.edu/shazeem)
+* [Hoda Persian handwritten digits](https://github.com/amir-saniyan/HodaDatasetReader) (research and non-commercial use only)
 * [Quick, Draw! dataset](https://github.com/googlecreativelab/quickdraw-dataset)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
 * [Img Shields](https://shields.io)

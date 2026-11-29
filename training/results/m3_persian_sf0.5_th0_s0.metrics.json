@@ -1,0 +1,1 @@
+{"image_test": 97.41, "strokes_val": 97.37, "strokes_test": 95.64, "arch": "m3", "task": "persian", "flip": 1, "seed": 0, "stroke_frac": 0.5, "elastic": 0.0, "thickness": 0, "kd": 0.0, "T_distill": 4.0, "temperature": 1.007, "steps": 40000, "seconds": 61}

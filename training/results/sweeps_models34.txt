@@ -1,0 +1,20 @@
+run (Models 3/4)                   image_test strokes_val strokes_test   numpy strokes_test
+m3_arabic_sf0.5_th0_s0                  98.27       96.37        95.25        95.24
+m3_arabic_sf0.5_th0_s1                  98.18       96.15        95.56        95.57
+m3_arabic_sf0.5_th1_s1                  98.09       96.02        95.24        95.23
+m3_arabic_sf0.25_th0_s1                 98.40       95.73        94.99        95.00
+m3_arabic_sf0.5_th1_s0                  98.31       95.70        95.16        95.16
+m3_arabic_sf0.25_th0_s0                 98.34       95.38        94.97        94.97
+m3_arabic_sf0.25_th1_s0                 98.29       95.22        94.70        94.70
+m3_arabic_sf0.25_th1_s1                 98.43       94.93        94.39        94.39
+SHIPPED model 3                         94.99       90.80        89.98   
+m3_persian_sf0.5_th0_s0                 97.41       97.37        95.64        95.64
+m3_persian_sf0.5_th1_s0                 97.29       97.22        95.80        95.79
+m3_persian_sf0.5_th1_s1                 97.15       97.22        95.63        95.63
+m3_persian_sf0.5_th0_s1                 97.27       97.20        95.59        95.60
+m3_persian_sf0.25_th0_s1                97.47       96.98        94.95        94.95
+m3_persian_sf0.25_th1_s1                97.38       96.70        94.88        94.89
+m3_persian_sf0.25_th0_s0                97.57       96.60        94.75        94.75
+m3_persian_sf0.25_th1_s0                97.17       96.52        94.81        94.81
+SHIPPED model 4                         54.86       54.82        51.75   
+

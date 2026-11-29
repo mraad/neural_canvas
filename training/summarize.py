@@ -31,6 +31,8 @@ def numpy_forward(arch, m, X):
         return np.stack([dense(m, x.reshape(784, 1), [1, 2, 3]).ravel() for x in X])
     if arch == "m2":
         return np.stack([softmax(dense(m, x.reshape(784, 1), [1, 2, 3])).ravel() for x in X])
+    if arch == "m3":
+        return np.stack([softmax(dense(m, x.reshape(784, 1), [1, 2, 3, 4])).ravel() for x in X])
     if arch == "m7":
         return np.stack([cnn(m, x, [1, 2], [3, 4, 5]).ravel() for x in X])
     return np.stack([cnn(m, x, [1], [2, 3, 4]).ravel() for x in X])
@@ -53,7 +55,7 @@ def main():
     pen_test = rendered("pen_test")
     rows = []
     qd_rows = []
-    if (data / "quickdraw.npz").exists():   # Model 7: Quick, Draw! runs plus the shipped weights
+    if (data / "quickdraw.npz").exists() and any(runs.glob("m7*.metrics.json")):   # Model 7 runs plus shipped weights
         q = np.load(data / "quickdraw.npz")
 
         def qrendered(name):
@@ -74,6 +76,31 @@ def main():
             met = {k: float((numpy_forward("m7", m, x).argmax(1) == y).mean() * 100) for k, (x, y) in qsets.items()}
             qd_rows.append({**met, "name": "SHIPPED model 7"})
 
+    img_rows = []   # Models 3 (Arabic) and 4 (Persian): image test, skeleton-stroke val/test
+    for task, shipped in [("arabic", 3), ("persian", 4)]:
+        if not (data / f"{task}.npz").exists():
+            continue
+        z = np.load(data / f"{task}.npz")
+
+        def zrendered(name):
+            x = np.concatenate([np.asarray(segments_to_input(jnp.asarray(z[f"{name}_seg"][i:i + 2048]), jnp.asarray(z[f"{name}_mask"][i:i + 2048])))
+                                for i in range(0, len(z[f"{name}_y"]), 2048)])
+            return x.astype(np.float64), z[f"{name}_y"]
+
+        zsets = {"image_test": (z["img_test"].astype(np.float64), z["img_test_y"]),
+                 "strokes_val": zrendered("st_val"), "strokes_test": zrendered("st_test")}
+        for mpath in sorted(runs.glob(f"m3_{task}_*.metrics.json")):
+            met = json.loads(mpath.read_text())
+            m = load_json(str(mpath).replace(".metrics.json", ".json"))
+            x, y = zsets["strokes_test"]
+            met["numpy_strokes_test"] = float((numpy_forward("m3", m, x).argmax(1) == y).mean() * 100)
+            met["name"] = mpath.name.replace(".metrics.json", "")
+            img_rows.append(met)
+        if len(sys.argv) > 2:
+            m = load_json(Path(sys.argv[2]) / f"model_{shipped}/mnist_model_{shipped}.json")
+            met = {k: float((numpy_forward("m3", m, x).argmax(1) == y).mean() * 100) for k, (x, y) in zsets.items()}
+            img_rows.append({**met, "task": task, "name": f"SHIPPED model {shipped}"})
+
     m5_rows = []   # Model 5 (Siamese): pair metrics, not accuracy
     for mpath in sorted(runs.glob("m5*.metrics.json")):
         met = json.loads(mpath.read_text())
@@ -92,7 +119,7 @@ def main():
 
     for mpath in sorted(runs.glob("*.metrics.json")):
         met = json.loads(mpath.read_text())
-        if met.get("task") == "quickdraw" or met.get("arch") == "m5":
+        if met.get("task") in ("quickdraw", "arabic", "persian") or met.get("arch") == "m5":
             continue
         if met["arch"] != "teacher":
             m = load_json(str(mpath).replace(".metrics.json", ".json"))
@@ -116,6 +143,13 @@ def main():
         for r in qd_rows:
             chk = f"{r['numpy_qd_test']:10.2f}" if "numpy_qd_test" in r else ""
             print(f"{r['name']:34s}{r['qd_val']:9.2f}{r['qd_test']:9.2f}   {chk}")
+        print()
+    if img_rows:
+        img_rows.sort(key=lambda r: (r["task"], -r["strokes_val"]))
+        print(f"{'run (Models 3/4)':34s}{'image_test':>11s}{'strokes_val':>12s}{'strokes_test':>13s}   numpy strokes_test")
+        for r in img_rows:
+            chk = f"{r['numpy_strokes_test']:10.2f}" if "numpy_strokes_test" in r else ""
+            print(f"{r['name']:34s}{r['image_test']:11.2f}{r['strokes_val']:12.2f}{r['strokes_test']:13.2f}   {chk}")
         print()
     if m5_rows:
         m5_rows.sort(key=lambda r: -r["pen_val_auc"])

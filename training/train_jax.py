@@ -31,6 +31,12 @@ from strokes import segments_to_input
 # ---------- data ----------
 
 
+def load_images(data, task):
+    """Models 3/4: arrays from prep_images.py (img_* images, st_* skeleton strokes)."""
+    z = np.load(data / f"{task}.npz")
+    return {k: z[k] for k in z.files}
+
+
 def load_quickdraw(data):
     q = np.load(data / "quickdraw.npz")
     return {k: q[k] for k in q.files}
@@ -115,8 +121,9 @@ def pool(x):
 
 def init(key, arch):
     ks = iter(jax.random.split(key, 16))
-    if arch in ("m1", "m2", "m5"):
-        sizes = {"m1": [784, 20, 20, 10], "m2": [784, 40, 40, 10], "m5": [784, 40, 40, 40, 32]}[arch]
+    if arch in ("m1", "m2", "m3", "m5"):
+        sizes = {"m1": [784, 20, 20, 10], "m2": [784, 40, 40, 10], "m3": [784, 20, 20, 15, 10],
+                 "m5": [784, 40, 40, 40, 32]}[arch]
         return [{"w": he(next(ks), (a, b), a), "b": jnp.zeros(b)} for a, b in zip(sizes, sizes[1:])]
     if arch == "m7":
         return [{"w": he(next(ks), (3, 3, 1, 16), 9), "b": jnp.zeros(16)},
@@ -147,7 +154,7 @@ def apply(params, x, arch, key=None):
         a = jax.nn.relu(a.reshape(B, -1) @ params[2]["w"] + params[2]["b"])         # height, width, channel
         a = jax.nn.relu(a @ params[3]["w"] + params[3]["b"])
         return a @ params[4]["w"] + params[4]["b"]
-    if arch in ("m1", "m2", "m5"):   # m5 returns its raw 32-D embedding
+    if arch in ("m1", "m2", "m3", "m5"):   # m5 returns its raw 32-D embedding
         a = x.reshape(B, 784)
         for i, p in enumerate(params):
             a = a @ p["w"] + p["b"]
@@ -280,7 +287,7 @@ def export(params, arch, T, path):
             if n == 5:
                 w, b = w / T, b / T
             out[f"L{n}"], out[f"b{n}"] = r(w), col(b)
-    elif arch in ("m1", "m2", "m5"):
+    elif arch in ("m1", "m2", "m3", "m5"):
         for n, layer in enumerate(p, 1):
             w, b = layer["w"].T, layer["b"]
             if n == len(p) and arch != "m5":
@@ -300,8 +307,8 @@ def export(params, arch, T, path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--role", choices=["teacher", "student"], required=True)
-    ap.add_argument("--model", type=int, choices=[1, 2, 5, 6, 7])
-    ap.add_argument("--task", choices=["digits", "quickdraw"], default="digits")
+    ap.add_argument("--model", type=int, choices=[1, 2, 3, 5, 6, 7], help="3 is also used for Model 4 (--task persian)")
+    ap.add_argument("--task", choices=["digits", "quickdraw", "arabic", "persian"], default="digits")
     ap.add_argument("--flip", type=int, default=1, help="quickdraw: 1 = random horizontal flips of the strokes")
     ap.add_argument("--teacher", type=Path, help="teacher .npz; omit for a no-distillation baseline")
     ap.add_argument("--kd", type=float, default=0.7, help="weight of the teacher's soft targets")
@@ -319,8 +326,10 @@ def main():
 
     arch = "teacher" if a.role == "teacher" else f"m{a.model}"
     qd = a.task == "quickdraw"
-    assert qd == (arch == "m7"), "Model 7 trains on --task quickdraw, the others on digits"
-    d = load_quickdraw(a.data) if qd else load(a.data)
+    image_task = a.task in ("arabic", "persian")   # Models 3 and 4: images plus skeleton strokes
+    assert qd == (arch == "m7") and image_task == (arch == "m3"), "model / task mismatch"
+    d = load_quickdraw(a.data) if qd else load_images(a.data, a.task) if image_task else load(a.data)
+    st = "st" if image_task else "dj"
     print(f"{arch}: devices {jax.devices()}", flush=True)
 
     teacher = None
@@ -349,20 +358,17 @@ def main():
             return segments_to_input(sg, mask[j]), seg_y[j]
     else:
         img, img_y = jnp.asarray(d["img_train"], jnp.float32), jnp.asarray(d["img_y"])
-        seg, mask, seg_y = jnp.asarray(d["dj_train_seg"]), jnp.asarray(d["dj_train_mask"]), jnp.asarray(d["dj_train_y"])
+        seg, mask, seg_y = jnp.asarray(d[f"{st}_train_seg"]), jnp.asarray(d[f"{st}_train_mask"]), jnp.asarray(d[f"{st}_train_y"])
         n_st = int(round(a.batch * a.stroke_frac)); n_img = a.batch - n_st
 
-    @jax.jit
-    def make_digit_batch(key):
-        k1, k2, k3, k4 = jax.random.split(key, 4)
-        i = jax.random.randint(k1, (n_img,), 0, img.shape[0])
-        j = jax.random.randint(k2, (n_st,), 0, seg.shape[0])
-        xi = augment_images(k3, img[i], a.elastic, bool(a.thickness))
-        xs = segments_to_input(augment_segments(k4, seg[j]), mask[j])
-        return jnp.concatenate([xi, xs]), jnp.concatenate([img_y[i], seg_y[j]])
-
-    if not qd:
-        make_batch = make_digit_batch
+        @jax.jit
+        def make_batch(key):
+            k1, k2, k3, k4 = jax.random.split(key, 4)
+            i = jax.random.randint(k1, (n_img,), 0, img.shape[0])
+            j = jax.random.randint(k2, (n_st,), 0, seg.shape[0])
+            xi = augment_images(k3, img[i], a.elastic, bool(a.thickness))
+            xs = segments_to_input(augment_segments(k4, seg[j]), mask[j])
+            return jnp.concatenate([xi, xs]), jnp.concatenate([img_y[i], seg_y[j]])
 
     t0 = time.time()
     for s in range(1, a.steps + 1):
@@ -372,13 +378,19 @@ def main():
         if s % 2000 == 0 or s == a.steps:
             print(f"step {s}/{a.steps} loss {float(loss):.4f} {time.time() - t0:.0f}s", flush=True)
 
-    sets = {"qd_val": (render(d, "qd_val"), d["qd_val_y"]), "qd_test": (render(d, "qd_test"), d["qd_test_y"])} if qd else {
-        "mnist_test": (d["img_test"], d["img_test_y"]),
-        "strokes_val": (render(d, "dj_val"), d["dj_val_y"]),
-        "strokes_test": (render(d, "dj_test"), d["dj_test_y"]),
-        "pen_val": (render(d, "pen_val"), d["pen_val_y"]),
-        "pen_test": (render(d, "pen_test"), d["pen_test_y"]),
-    }
+    if image_task:
+        sets = {"image_test": (d["img_test"], d["img_test_y"]), "strokes_val": (render(d, "st_val"), d["st_val_y"]),
+                "strokes_test": (render(d, "st_test"), d["st_test_y"])}
+    elif qd:
+        sets = {"qd_val": (render(d, "qd_val"), d["qd_val_y"]), "qd_test": (render(d, "qd_test"), d["qd_test_y"])}
+    else:
+        sets = {
+            "mnist_test": (d["img_test"], d["img_test_y"]),
+            "strokes_val": (render(d, "dj_val"), d["dj_val_y"]),
+            "strokes_test": (render(d, "dj_test"), d["dj_test_y"]),
+            "pen_val": (render(d, "pen_val"), d["pen_val_y"]),
+            "pen_test": (render(d, "pen_test"), d["pen_test_y"]),
+        }
     res = evaluate(params, arch, sets)
     if arch == "m5":   # accuracy at the threshold that is best on validation pairs, AUC on every set
         _, dv, sv = pair_metrics(res["pen_val"]["logits"], sets["pen_val"][1])
@@ -397,8 +409,9 @@ def main():
         Path(str(a.out) + ".metrics.json").write_text(json.dumps(metrics))
         return
     T = 1.0
-    if arch in ("m2", "m6", "m7"):
-        T = fit_temperature(res["qd_val" if qd else "pen_val"]["logits"], sets["qd_val" if qd else "pen_val"][1])
+    if arch in ("m2", "m3", "m6", "m7"):
+        vkey = "qd_val" if qd else "strokes_val" if image_task else "pen_val"
+        T = fit_temperature(res[vkey]["logits"], sets[vkey][1])
     metrics = {k: round(v["acc"], 2) for k, v in res.items()}
     metrics.update(arch=arch, task=a.task, flip=a.flip, seed=a.seed, stroke_frac=a.stroke_frac, elastic=a.elastic, thickness=a.thickness, kd=a.kd if teacher is not None else 0.0, T_distill=a.T, temperature=round(T, 3),
                    steps=a.steps, seconds=round(time.time() - t0))

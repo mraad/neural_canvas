@@ -173,7 +173,7 @@ class Model_2{
 				circle(this.L2_n[i][0],this.L2_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(this.A2_data[i][0],0,5,0,1,true);
+				let colo = map(this.A2_data[i][0],0,5,0,0.6,true);
 				stroke(255,209,209);
 				strokeWeight(1);
 				fill(colo*255,colo*209,colo*209);

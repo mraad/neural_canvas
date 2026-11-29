@@ -1,5 +1,5 @@
 // Used for Model 3 (Eastern Arabic-Indic digits) and Model 4 (Persian digits): same layout, different weights and labels.
-// opts: { digits: 10-char string of output glyphs, font, title, epochs, optimizer }
+// opts: { digits: 10-char string of output glyphs, font, title, accuracy }
 class Model_3{
 	constructor(para, opts){
 		this.opts = opts;
@@ -183,7 +183,7 @@ class Model_3{
 				circle(this.L1_n[i][0],this.L1_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let c1 = map(this.A1_data[i],0,3,0,1);
+				let c1 = map(this.A1_data[i],0,3,0,1,true);
 				stroke(100,100,255);
 				strokeWeight(1);
 				fill(c1*100,c1*100,c1*255);
@@ -208,7 +208,7 @@ class Model_3{
 				circle(this.L2_n[i][0],this.L2_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(this.A2_data[i][0],0,8,0,1);
+				let colo = map(this.A2_data[i][0],0,8,0,0.6,true);
 				stroke(255,209,209);
 				strokeWeight(1);
 				fill(colo*255,colo*209,colo*209);
@@ -233,7 +233,7 @@ class Model_3{
 				circle(this.L3_n[i][0],this.L3_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(this.A3_data[i][0],0,20,0,1);
+				let colo = map(this.A3_data[i][0],0,20,0,1,true);
 				stroke(255,62,87);
 				strokeWeight(1);
 				fill(colo*255,colo*62,colo*87);
@@ -252,7 +252,7 @@ class Model_3{
 		push();
 		for(let i=0;i<this.L4_n.length;i++){
 		  rectMode(CENTER,CENTER);
-		  let colo = map(this.A4_data[i][0],0,1,0,1);
+		  let colo = map(this.A4_data[i][0],0,1,0,1,true);
 		  stroke(76, 35, 101);
 		  strokeWeight(1);
 		  fill(colo*76,colo*35,colo*101);
@@ -335,10 +335,10 @@ class Model_3{
 			fill("#D3DAD9");
 			let info = "Trained using JAX (Python)\n" +
 			             "Parameters: 16,595\n" +
-			             "Test Accuracy: 96%\n" +
-			             `Epochs: ${this.opts.epochs}\n` +
+			             `Test Accuracy: ${this.opts.accuracy}\n` +
+			             "Steps: 40,000 (batch 256)\n" +
 			             "Loss Function: Cross-Entropy\n" +
-			             `Optimizer: ${this.opts.optimizer}`;
+			             "Optimizer: Mini-Batch Adam.";
 
 			textSize(15); textAlign(CENTER, CENTER); fill(255); textLeading(25);
 			text(info, 260, 690);
