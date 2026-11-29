@@ -168,7 +168,7 @@ class Model_1{
 				circle(this.L1_n[i][0],this.L1_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let c1 = map(this.A1_data[i],0,3,0,1);
+				let c1 = map(this.A1_data[i],0,3,0,1,true);
 				stroke(100,100,255);
 				strokeWeight(1);
 				fill(c1*100,c1*100,c1*255);
@@ -193,7 +193,7 @@ class Model_1{
 				circle(this.L2_n[i][0],this.L2_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(this.A2_data[i][0],0,5,0,1);
+				let colo = map(this.A2_data[i][0],0,5,0,1,true);
 				stroke(255,209,209);
 				strokeWeight(1);
 				fill(colo*255,colo*209,colo*209);
@@ -212,7 +212,7 @@ class Model_1{
 		push();
 		for(let i=0;i<this.L3_n.length;i++){
 		  rectMode(CENTER,CENTER);
-		  let colo = map(this.Z3_data[i][0],0,0.6,0,1);
+		  let colo = map(this.Z3_data[i][0],0,0.6,0,1,true);
 		  stroke(255,62,87);
 		  strokeWeight(1);
 		  fill(colo*255,colo*62,colo*87);
@@ -293,10 +293,10 @@ class Model_1{
 			fill("#D3DAD9");
 			let info = "Trained using NumPy (Python)\n" +
 			             "Parameters: 16,330\n" +
-			             "Test Accuracy: 92%\n" +
-			             "Epochs: 2,000\n" +
+			             "Test Accuracy: 94%\n" +
+			             "Epochs: 40\n" +
 			             "Loss Function: MSE\n" +
-			             "Optimizer: Vanilla Gradient Descent (BGD)";
+			             "Optimizer: Mini-Batch Adam.";
 
 			textSize(15); textAlign(CENTER, CENTER); fill(255); textLeading(25);
 			text(info, 260, 690);

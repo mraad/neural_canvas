@@ -9,7 +9,8 @@ class DrawingBoard {
 
     this.RES = 280;
     this.MODEL = 28;
-    this.TARGET = 20;
+    this.TARGET = 20;         // the digit, stroke included, fits a 20x20 box (as in MNIST)
+    this.STROKE = 2.4;        // stroke width in model (28x28) pixels; tuned to MNIST's typical width
     this.cellSize = size / this.MODEL;   // size of one of the 28x28 input cells on screen
 
     // pixelDensity(1) so pixel reads are 1:1 even when the sketch uses devicePixelRatio
@@ -20,6 +21,7 @@ class DrawingBoard {
 
     this.drawing = false;
     this.last = null;
+    this.strokes = [];        // what was drawn, as polylines in internal pixels; the model input is built from these
     this._vec = new Array(this.MODEL * this.MODEL).fill(0);
     this._dirty = false;
     this._mat = null;
@@ -45,6 +47,7 @@ class DrawingBoard {
     this.pg.noStroke();
     this.pg.fill(255);
     this.pg.circle(this.last.x, this.last.y, this.brush);
+    this.strokes.push([this.last]);
     this._dirty = true;
     return true;
   }
@@ -57,6 +60,7 @@ class DrawingBoard {
     this.pg.strokeCap(ROUND);
     this.pg.line(this.last.x, this.last.y, p.x, p.y);
     this.last = p;
+    this.strokes[this.strokes.length - 1].push(p);
     this._dirty = true;
     return true;
   }
@@ -74,6 +78,7 @@ class DrawingBoard {
     this._dirty = false;
     this.drawing = false;
     this.last = null;
+    this.strokes = [];
   }
 
   // ---------- model input ----------
@@ -106,37 +111,51 @@ class DrawingBoard {
     return cells;
   }
 
+  // MNIST-style preprocessing, done on the stroke geometry rather than on the on-screen pixels:
+  // scale the drawing so it fits the 20x20 box, draw it with the same stroke width whatever size
+  // it was drawn at, then shift it so its center of mass sits in the middle of the 28x28 grid.
   _process() {
-    const R = this.RES, M = this.MODEL;
-    this.pg.loadPixels();
-    const px = this.pg.pixels;
+    this._vec.fill(0);
+    const pts = this.strokes.flat();
+    if (!pts.length) return;
 
-    let minX = R, maxX = 0, minY = R, maxY = 0, has = false;
-    for (let y = 0; y < R; y++) {
-      for (let x = 0; x < R; x++) {
-        const i = (y * R + x) * 4;
-        if (px[i] > 30 || px[i + 1] > 30 || px[i + 2] > 30) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-          has = true;
-        }
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of pts) {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+    }
+    const M = this.MODEL, span = Math.max(maxX - minX, maxY - minY);
+    const s = span > 0 ? (this.TARGET - this.STROKE) / span : 1;
+    let ox = M / 2 - s * (minX + maxX) / 2, oy = M / 2 - s * (minY + maxY) / 2;
+    this._render(s, ox, oy);
+
+    let t = 0, cx = 0, cy = 0;
+    for (let r = 0; r < M; r++) {
+      for (let c = 0; c < M; c++) {
+        const v = this._vec[r * M + c];
+        t += v; cx += v * (c + 0.5); cy += v * (r + 0.5);
       }
     }
+    if (t > 0) this._render(s, ox + M / 2 - cx / t, oy + M / 2 - cy / t);
+  }
 
-    this.small.background(0);
-    if (has) {
-      const cw = maxX - minX + 1;
-      const ch = maxY - minY + 1;
-      const s = this.TARGET / Math.max(cw, ch);
-      const sw = cw * s, sh = ch * s;
-      this.small.image(this.pg, (M - sw) / 2, (M - sh) / 2, sw, sh, minX, minY, cw, ch);
+  // Draw the strokes into the 28x28 buffer at scale s and offset (ox, oy), then read it into _vec.
+  _render(s, ox, oy) {
+    const g = this.small, w = this.STROKE;
+    g.background(0);
+    for (const st of this.strokes) {
+      if (st.length === 1) {
+        g.noStroke(); g.fill(255);
+        g.circle(st[0].x * s + ox, st[0].y * s + oy, w);
+        continue;
+      }
+      g.noFill(); g.stroke(255); g.strokeWeight(w); g.strokeCap(ROUND); g.strokeJoin(ROUND);
+      g.beginShape();
+      for (const p of st) g.vertex(p.x * s + ox, p.y * s + oy);
+      g.endShape();
     }
-
-    this.small.loadPixels();
-    const sp = this.small.pixels;
-    for (let i = 0; i < M * M; i++) this._vec[i] = sp[i * 4] / 255;
+    g.loadPixels();
+    for (let i = 0; i < this.MODEL * this.MODEL; i++) this._vec[i] = g.pixels[i * 4] / 255;
   }
 
   // ---------- rendering ----------

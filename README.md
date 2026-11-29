@@ -109,7 +109,7 @@ Everything runs client-side using [p5.js](https://p5js.org/) for rendering and [
 
 ### Models
 
-Models 1 to 5 are fully connected networks using ReLU activations in the hidden layers, and Models 6 and 7 are convolutional neural networks (CNNs) with a fully connected head. Models 1 to 3 were trained with plain gradient descent for 2,000 epochs, Model 4 with mini-batch gradient descent with momentum for 200 epochs, Model 5 (a Siamese network) with mini-batch Adam for 80 epochs, and Models 6 and 7 (the CNNs) with mini-batch Adam for 30 epochs.
+Models 1 to 5 are fully connected networks using ReLU activations in the hidden layers, and Models 6 and 7 are convolutional neural networks (CNNs) with a fully connected head. Models 1 and 2 were trained with mini-batch Adam for 40 epochs on randomly shifted, thickened and thinned copies of the MNIST digits (see [Retraining Models 1 and 2](#retraining-models-1-and-2)), Model 3 with plain gradient descent for 2,000 epochs, Model 4 with mini-batch gradient descent with momentum for 200 epochs, Model 5 (a Siamese network) with mini-batch Adam for 80 epochs, and Models 6 and 7 (the CNNs) with mini-batch Adam for 30 epochs.
 
 | | Model 1 | Model 2 | Model 3 | Model 4 | Model 5 | Model 6 | Model 7 |
 |---|---|---|---|---|---|---|---|
@@ -119,9 +119,9 @@ Models 1 to 5 are fully connected networks using ReLU activations in the hidden 
 | Parameters | 16,330 | 33,450 | 16,595 | 16,595 | 35,992 | 56,250 | 56,120 |
 | Output | Raw scores | Softmax probabilities | Softmax probabilities | Softmax probabilities | 32-D embedding (no softmax) | Softmax probabilities | Softmax probabilities |
 | Loss function | Mean Squared Error | Cross-Entropy | Cross-Entropy | Cross-Entropy | Contrastive Loss | Cross-Entropy | Cross-Entropy |
-| Optimizer | Vanilla Gradient Descent | Vanilla Gradient Descent | Vanilla Gradient Descent | Mini-batch Gradient Descent with Momentum | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam |
-| Epochs | 2,000 | 2,000 | 2,000 | 200 | 80 | 30 | 30 |
-| Test accuracy | 92% | 96% | 96% | 96% | 95% | 98% | 91% |
+| Optimizer | Mini-batch Adam | Mini-batch Adam | Vanilla Gradient Descent | Mini-batch Gradient Descent with Momentum | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam |
+| Epochs | 40 | 40 | 2,000 | 200 | 80 | 30 | 30 |
+| Test accuracy | 94% | 98% | 96% | 96% | 95% | 98% | 91% |
 | Training | NumPy (Python) | NumPy (Python) | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) |
 
 For Models 1 to 4, the predicted digit is the output neuron with the highest value. In the visualization, Model 2 draws its hidden layers as two columns of neurons to represent the wider layers, and Model 3 shows the additional third hidden layer and renders its prediction in Eastern Arabic-Indic script using the Noto Naskh Arabic font. Model 4 uses the same layer layout as Model 3 but renders its prediction in Persian (Farsi) script using the Parastoo font, which matters because the Persian glyphs for 4, 5 and 6 differ from the Arabic-Indic ones.
@@ -140,9 +140,9 @@ Model 7 is a deeper CNN that classifies sketches instead of digits. It was train
 
 Models 1, 2 and 6 were trained on the MNIST handwritten digit dataset, Model 3 was trained on a handwritten Eastern Arabic-Indic digit dataset, and Model 4 was trained on a handwritten Persian (Farsi) digit dataset, all in the same 28×28 format. Model 5 uses the same 28×28 input format and was trained on pairs of digit images. Model 7 was trained on 28×28 grayscale sketches from 20 Quick, Draw! categories rather than on digits. The test accuracies reported above (roughly 91% to 98%) were measured on held-out test data from those datasets.
 
-Real-time drawing on the board can behave differently from those test results. Digits drawn with a mouse or finger are often thicker, thinner, smaller, larger or more off-center than the images the models were trained on, and the brush has its own look compared to scanned handwriting. Because of this, the models may produce unexpected predictions or fluctuating values while you draw, and they will often be less accurate in the browser than their test accuracy suggests. This project is meant as a visual way to understand how a network works, not as a production-grade digit recognizer.
+Real-time drawing on the board can behave differently from those test results. Digits drawn with a mouse or finger are often thicker, thinner, smaller, larger or more off-center than the images the models were trained on, and the brush has its own look compared to scanned handwriting. The board reduces this gap the way MNIST itself was made: it scales your drawing to fit a 20×20 box, redraws it with a fixed stroke width close to that of MNIST digits (whatever size you drew it at), and moves its center of mass to the middle of the 28×28 grid. Models 1 and 2 were also trained on shifted, thicker and thinner digits, so they tolerate the differences that remain. Because of this, the models may produce unexpected predictions or fluctuating values while you draw, and they will often be less accurate in the browser than their test accuracy suggests. This project is meant as a visual way to understand how a network works, not as a production-grade digit recognizer.
 
-For best results, draw the digit large, centered and with a single clear stroke, similar to MNIST samples. With Model 5, the distance between two drawings of the same digit can still be noticeably above zero, and it grows if the two drawings differ a lot in size, thickness or position. Model 6 has the highest test accuracy of the seven, but the same gap between test data and hand-drawn input applies to it. Model 7 has a 91% test accuracy on a 20-class problem and works best with simple, large, recognizable drawings, since some categories (for example tree and palm tree) can look alike when drawn quickly.
+For best results, draw the digit large, centered and with a single clear stroke, similar to MNIST samples. With Model 5, the distance between two drawings of the same digit can still be noticeably above zero, and it grows if the two drawings differ a lot in size, thickness or position. Models 2 and 6 have the highest test accuracy of the seven, but the same gap between test data and hand-drawn input applies to it. Model 7 has a 91% test accuracy on a 20-class problem and works best with simple, large, recognizable drawings, since some categories (for example tree and palm tree) can look alike when drawn quickly.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -150,7 +150,7 @@ For best results, draw the digit large, centered and with a single clear stroke,
 
 ### How It Works
 
-1. **Input.** The 28×28 board is stored as a Math.js matrix with values in `[0, 1]` and flattened into a 784×1 vector.
+1. **Input.** The board records your strokes. They are scaled to fit a 20×20 box, redrawn at a fixed stroke width into a 28×28 grid, and shifted so their center of mass is in the middle, as in MNIST preprocessing. The grid is stored as a Math.js matrix with values in `[0, 1]` and flattened into a 784×1 vector.
 2. **Forward pass.** Each frame computes `Z = W·A + b` for every layer, applying ReLU in the hidden layers. Models 2, 3, 4, 6 and 7 additionally apply softmax to the output layer. Model 6 first applies a 3×3 convolution with eight filters, then ReLU and 2×2 max pooling, flattens the result into a 1,352-value vector, and continues through two dense layers. Model 7 stacks two such convolution blocks (16 filters, then 32 filters), flattens the resulting 800 values, and continues through two dense layers of 60 and 40 neurons. Model 5 runs the forward pass twice, once for each board, and its final layer is a linear 32-dimensional embedding with no activation.
 3. **Rendering.** Neurons are drawn as rounded rectangles whose fill intensity reflects their activation, with the numeric value printed inside. Connection opacity is driven by input pixel intensity and layer outputs. Everything is drawn in a fixed 1600×900 design space that is scaled to fit the window. For Models 6 and 7, the feature maps of each filter are drawn as small grayscale grids between the board and the dense layers.
 4. **Prediction.** The index of the largest output value is shown in the prediction box (as an Eastern Arabic-Indic digit for Model 3 and a Persian digit for Model 4). Model 7 shows the name of the predicted sketch class, such as apple or car. Model 5 instead computes the Euclidean distance between the two embeddings and displays it as a number and a color-coded bar.
@@ -215,6 +215,18 @@ node tests/forward.test.mjs
 
 After you change a model's weights, regenerate the expected outputs with `python3 tests/make_fixtures.py` (needs NumPy).
 
+### Retraining Models 1 and 2
+
+`training/train_dense.py` trains Models 1 and 2 with NumPy only and writes their JSON weight files. It downloads MNIST (11 MB) into `training/` the first time. Each run takes about a minute and gives the same weights for the same `--seed`.
+
+```sh
+python3 training/train_dense.py --model 1     # MSE, 784 → 20 → 20 → 10
+python3 training/train_dense.py --model 2     # cross-entropy, 784 → 40 → 40 → 10
+python3 tests/make_fixtures.py && node tests/forward.test.mjs
+```
+
+Each training image is shifted by up to 2 pixels at random, and some are made thicker or thinner, because a fully connected network cannot learn on its own that a digit moved by one pixel is still the same digit. On the MNIST test set with these same distortions, Model 1 went from 58% to 86% and Model 2 from 53% to 94% compared with the previous weights.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
@@ -272,6 +284,8 @@ _Try the [live demo](https://muhammadessa2002.github.io/neural_canvas/) to see i
 │   └── model_7/
 │       ├── model_7.js          # Model 7 (two-layer CNN, 16 + 32 conv filters, 20 Quick, Draw! classes)
 │       └── mnist_model_7.json  # Trained weights and biases for Model 7
+├── training/
+│   └── train_dense.py          # NumPy training for Models 1 and 2 (writes their JSON weights)
 ├── tests/
 │   ├── make_fixtures.py        # NumPy reference forward pass; writes fixtures.json
 │   ├── fixtures.json           # Test inputs and expected outputs for every model
@@ -343,7 +357,7 @@ Model 7 has two convolution kernels, and its dense layers are numbered `L3` to `
 - [ ] Show the top-3 predictions with confidence bars
 - [x] Add a convolutional model for comparison
 - [x] Add a deeper CNN that classifies Quick, Draw! sketches
-- [ ] Center and normalize drawn digits the way MNIST preprocessing does, to improve accuracy on off-center input
+- [x] Center and normalize drawn digits the way MNIST preprocessing does, to improve accuracy on off-center input
 
 See the [open issues](https://github.com/MuhammadEssa2002/neural_canvas/issues) for a full list of proposed features (and known issues).
 
