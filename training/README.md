@@ -100,8 +100,9 @@ Use this folder layout on the GPU machine: `~/neural_canvas_train/{code,data,run
    ```sh
    mkdir -p ~/neural_canvas_train/{code,data,runs,logs}
    ```
-2. Copy the `training/`, `tests/` and `models/` folders of this repository into
-   `~/neural_canvas_train/code/`.
+2. Copy `index.html` and the `drawingboard/`, `training/`, `tests/` and `models/` folders of this
+   repository into `~/neural_canvas_train/code/`. The test reads `index.html` and
+   `drawingboard/drawingboard.js`.
 3. Make the virtual environment:
    ```sh
    python3 -m venv ~/neural_canvas_train/.venv
@@ -220,19 +221,24 @@ change. Model 5 uses a contrastive loss on unit-length embeddings, with a margin
 
 1. Find the run with the best selection result for the model: `pen_val` for models 1, 2 and 6, pen pair
    AUC for model 5, and the selection accuracy for models 3, 4 and 7. Do not pick a run by a test result.
-2. Copy its `.json` file to `models/model_N/mnist_model_N.json`.
-3. Make the expected test values again:
+2. Go to the root folder of your copy of this repository:
+   ```sh
+   cd path/to/neural_canvas
+   ```
+3. Copy the `.json` file of the run from `~/neural_canvas_train/runs/` on the GPU machine to
+   `models/model_N/mnist_model_N.json`.
+4. Make the expected test values again:
    ```sh
    python3 tests/make_fixtures.py
    ```
-4. Run the test:
+5. Run the test:
    ```sh
    node tests/forward.test.mjs
    ```
-5. Make sure that the last line is `all checks passed`.
-6. For model 5, copy the `threshold` value from the metrics file into `getColor()` in
+6. Make sure that the last line is `all checks passed`.
+7. For model 5, copy the `threshold` value from the metrics file into `getColor()` in
    `models/model_5/model_5.js`.
-7. Change the accuracy text of the model. Models 1 to 4 get it from `sketch.js`. Models 5, 6 and 7 have
+8. Change the accuracy text of the model. Models 1 to 4 get it from `sketch.js`. Models 5, 6 and 7 have
    it in their own model file.
 
 ## Shipped runs
