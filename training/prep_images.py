@@ -79,15 +79,18 @@ def fit(img, size):
 
 
 def mnist_format(img):
-    """MNIST preprocessing: fit into 20x20, paste into 28x28, shift so the center of mass is centered."""
+    """MNIST preprocessing: fit into 20x20, paste into 28x28, shift so the center of mass is centered,
+    as far as the digit stays inside the grid (np.roll would otherwise wrap ink to the far edge)."""
     a = fit(crop(img), 20)
     out = np.zeros((28, 28), np.float32)
     h, w = a.shape
-    out[(28 - h) // 2:(28 - h) // 2 + h, (28 - w) // 2:(28 - w) // 2 + w] = a
+    r0, c0 = (28 - h) // 2, (28 - w) // 2
+    out[r0:r0 + h, c0:c0 + w] = a
     t = out.sum()
     if t > 0:
         ys, xs = np.mgrid[:28, :28]
-        dy, dx = round(13.5 - (ys * out).sum() / t), round(13.5 - (xs * out).sum() / t)
+        dy = min(max(round(13.5 - (ys * out).sum() / t), -r0), 28 - r0 - h)
+        dx = min(max(round(13.5 - (xs * out).sum() / t), -c0), 28 - c0 - w)
         out = np.roll(out, (dy, dx), axis=(0, 1))
     return out
 

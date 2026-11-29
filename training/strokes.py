@@ -5,7 +5,8 @@ Two versions with the same math:
   segments_to_input(seg, mask)         JAX, a batch of drawings as padded segment arrays (training)
 
 A drawing is fitted (stroke included) into a 20x20 box, drawn with a round pen of fixed width,
-then shifted so its center of mass is at the middle of the grid. A pixel's value is
+then shifted so its center of mass is at the middle of the grid, as far as the drawing stays inside
+the grid. A pixel's value is
 clip(width/2 + 0.5 - d, 0, 1), where d is the distance from the pixel center to the nearest segment.
 """
 
@@ -53,7 +54,10 @@ def strokes_to_input(strokes, target=TARGET, width=WIDTH):
     t = img.sum()
     if t > 0:
         cy, cx = np.mgrid[:M, :M] + 0.5
-        img = _render_np(seg, s, ox + M / 2 - (img * cx).sum() / t, oy + M / 2 - (img * cy).sum() / t, width)
+        pad = width / 2 + 0.5   # the pen's reach beyond a point, falloff included
+        dx = min(max(M / 2 - (img * cx).sum() / t, pad - (s * xs.min() + ox)), M - pad - (s * xs.max() + ox))
+        dy = min(max(M / 2 - (img * cy).sum() / t, pad - (s * ys.min() + oy)), M - pad - (s * ys.max() + oy))
+        img = _render_np(seg, s, ox + dx, oy + dy, width)
     return img
 
 
@@ -91,7 +95,10 @@ def segments_to_input(seg, mask, target=TARGET, width=WIDTH):
     safe = jnp.where(tot > 0, tot, 1.0)
     cx = (img * gx.reshape(1, M, M)).sum((1, 2)) / safe
     cy = (img * gy.reshape(1, M, M)).sum((1, 2)) / safe
-    return render(ox + jnp.where(tot > 0, M / 2 - cx, 0), oy + jnp.where(tot > 0, M / 2 - cy, 0))
+    pad = width / 2 + 0.5   # keep the drawing inside the grid, as strokes_to_input() does
+    dx = jnp.clip(M / 2 - cx, pad - (s * minx + ox), M - pad - (s * maxx + ox))
+    dy = jnp.clip(M / 2 - cy, pad - (s * miny + oy), M - pad - (s * maxy + oy))
+    return render(ox + jnp.where(tot > 0, dx, 0), oy + jnp.where(tot > 0, dy, 0))
 
 
 def render_npz(z, name, batch=2048):

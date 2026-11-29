@@ -7,11 +7,6 @@ class Model_1{
 		this.params = [1, 2, 3].reduce((n, i) => n + para[`L${i}`].length * para[`L${i}`][0].length + para[`b${i}`].length, 0);
 		this.alpha = opts.softmax ? 255 : 455;      // connection line strength
 		this.outRange = opts.softmax ? 1 : 0.6;     // output value that gets the full output color
-		this.Z1;
-		this.A1;
-		this.Z2;
-		this.A2;
-		this.Z3;
 
 		this.L1 = math.matrix(para.L1);
 		this.b1 = math.matrix(para.b1);
@@ -56,7 +51,6 @@ class Model_1{
 		  math.multiply(this.L2, this.A1),
 		  this.b2
 		  );
-		this.Z2_data = this.Z2.toArray();
 		this.A2 = math.map(this.Z2, x => Math.max(0, x));
 		this.A2_data = this.A2.toArray();
 
@@ -109,37 +103,11 @@ class Model_1{
 		pop();
 
 		if(boardMatrix_not_empty && show_lines){
-			push();
-			for(let j=0;j<this.L1_n.length;j++){
-				for(let i=0;i<783;i += 15){
-				  stroke(203, 241, 245,this.xs[i]*this.alpha);
-				  strokeWeight(0.6);
-				  line(cell_pos[i].x,cell_pos[i].y,this.L1_n[j][0],this.L1_n[j][1]);
-				}
-			}
-			pop();
+			drawInputLines(cell_pos, this.xs, this.L1_n, this.alpha);
 
-			push();
-			for(let i=0;i<this.L2_n.length;i++){
-			  for(let j=0;j<this.L1_n.length;j++){
-			    let c2 = map(this.A2_data[i][0],0,0.8,0,1);
-			    stroke(255, 209, 209,c2*this.alpha);
-			    strokeWeight(1);
-			    line(this.L1_n[j][0],this.L1_n[j][1],this.L2_n[i][0],this.L2_n[i][1]);
-			  }
-			}
-			pop();
+			drawLinks(this.L1_n, this.L2_n, this.A2_data, [255, 209, 209], this.alpha);
 
-			push();
-			for(let i=0;i<this.L2_n.length;i++){
-			  for(let j=0;j<this.L3_n.length;j++){
-			    let c3 = map(this.out_data[j][0],0,0.8,0,1);
-			    stroke(226, 62, 87,c3*this.alpha);
-			    strokeWeight(1);
-			    line(this.L3_n[j][0],this.L3_n[j][1],this.L2_n[i][0],this.L2_n[i][1]);
-			  }
-			}
-			pop();
+			drawLinks(this.L2_n, this.L3_n, this.out_data, [226, 62, 87], this.alpha);
 		}
 
 
@@ -148,73 +116,11 @@ class Model_1{
 
 
 		push();
-		push();
-		for(let i=0;i<this.L1_n.length;i++){
-			if((i>=this.dot_pos) && i<=(this.dot_pos+this.dot_num-1)){
-				stroke(100,100,255);
-				strokeWeight(1);
-				fill(0);
-				circle(this.L1_n[i][0],this.L1_n[i][1],10)
-			}else{
-				rectMode(CENTER,CENTER);
-				let c1 = map(this.A1_data[i],0,3,0,1,true);
-				stroke(100,100,255);
-				strokeWeight(1);
-				fill(c1*100,c1*100,c1*255);
-				rect(this.L1_n[i][0],this.L1_n[i][1],40,30,20,0,20,0);
+		drawColumn(this.L1_n, this.A1_data, { rgb: [100, 100, 255], range: 3, radii: [20, 0, 20, 0], dots: [this.dot_pos, this.dot_num] });
 
-				push();
-				textSize(10);
-				textAlign(CENTER, CENTER);
-				fill(255);
-				text(this.A1_data[i][0].toFixed(3),this.L1_n[i][0],this.L1_n[i][1]);
-				pop();
-			}
-		}
-		pop();
+		drawColumn(this.L2_n, this.A2_data, { rgb: [255, 209, 209], range: 5, cap: 0.6, radii: [0, 20, 0, 20], dots: [this.dot_pos, this.dot_num] });
 
-		push();
-		for(let i=0;i<this.L2_n.length;i++){
-		  	if((i>=this.dot_pos) && i<=(this.dot_pos+this.dot_num-1)){
-				stroke(255,209,209);
-				strokeWeight(1);
-				fill(0);
-				circle(this.L2_n[i][0],this.L2_n[i][1],10)
-			}else{
-				rectMode(CENTER,CENTER);
-				let colo = map(this.A2_data[i][0],0,5,0,0.6,true);
-				stroke(255,209,209);
-				strokeWeight(1);
-				fill(colo*255,colo*209,colo*209);
-				rect(this.L2_n[i][0],this.L2_n[i][1],40,30,0,20,0,20);
-
-				push();
-				textSize(10);
-				textAlign(CENTER, CENTER);
-				fill(255);
-				text(this.A2_data[i][0].toFixed(3),this.L2_n[i][0],this.L2_n[i][1]);
-				pop();
-			}
-		}
-		pop();
-
-		push();
-		for(let i=0;i<this.L3_n.length;i++){
-		  rectMode(CENTER,CENTER);
-		  let colo = map(this.out_data[i][0],0,this.outRange,0,1,true);
-		  stroke(255,62,87);
-		  strokeWeight(1);
-		  fill(colo*255,colo*62,colo*87);
-		  rect(this.L3_n[i][0],this.L3_n[i][1],60,30,0,20,20,20);
-
-		  push();
-		  textSize(15);
-		  textAlign(CENTER, CENTER);
-		  fill(255);
-		  text(this.out_data[i][0].toFixed(3),this.L3_n[i][0],this.L3_n[i][1]);
-		  pop();
-		}
-		pop();
+		drawColumn(this.L3_n, this.out_data, { rgb: [255, 62, 87], range: this.outRange, w: 60, radii: [0, 20, 20, 20], size: 15 });
 
 		pop();
 
@@ -228,8 +134,6 @@ class Model_1{
   		if(boardMatrix_not_empty){
 		    fill("#D3DAD9");
 		    textSize(100);
-		    //stroke(252, 173, 56);
-  			//strokeWeight(5);
   			noStroke();
 		    textAlign(CENTER, CENTER);
 		    text(this.highestIndex,1420,430);
@@ -237,40 +141,11 @@ class Model_1{
 	    pop();
 
 	    if(show_labels){
-	    	push();
-		    textSize(20);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Hidden Layers",(2*500+600)/2,120);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text(`1st Hidden Layer \n ${this.hidden} Neurons`,(2*560+100)/2,820);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text(`2nd Hidden Layer \n ${this.hidden} Neurons`,(2*930+100)/2,820);
-		    pop();
-
-		    push();
-		    textSize(20);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Output Layer",1200,800);
-		    pop();
-
-		    push();
-		    textSize(20);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Prediction",1420,540);
-		    pop();
+	    	label("Hidden Layers",(2*500+600)/2,120, 20);
+		    label(`1st Hidden Layer \n ${this.hidden} Neurons`,(2*560+100)/2,820);
+		    label(`2nd Hidden Layer \n ${this.hidden} Neurons`,(2*930+100)/2,820);
+		    label("Output Layer",1200,800, 20);
+		    label("Prediction",1420,540, 20);
 
 		    push();
 			fill("#D3DAD9");

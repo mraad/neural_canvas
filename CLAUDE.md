@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Static, client-side p5.js app that visualizes the live forward pass of seven small pre-trained networks (MNIST digits, Arabic-Indic digits, Persian digits, a Siamese net, two CNNs, a Quick, Draw! sketch classifier). No build system, no package manager, no linter. All seven models' weights are trained offline with JAX on a GPU box; the code is in `training/` (see `training/README.md`). Deployed via GitHub Pages: https://muhammadessa2002.github.io/neural_canvas/
+Static, client-side p5.js app that visualizes the live forward pass of seven small pre-trained networks (MNIST digits, Arabic-Indic digits, Persian digits, a Siamese net, two CNNs, a Quick, Draw! sketch classifier). No build system, no package manager, no linter. All seven models' weights are trained offline with JAX on a GPU machine; the code is in `training/` (see `training/README.md`). Deployed via GitHub Pages: https://mraad.github.io/neural_canvas/ (fork of MuhammadEssa2002/neural_canvas)
 
 ## Run
 
@@ -23,20 +23,20 @@ node tests/forward.test.mjs        # each model's forward() vs NumPy reference; 
 python3 tests/make_fixtures.py     # regenerate tests/fixtures.json after changing weights (needs NumPy)
 ```
 
-The test loads `models/nn.js` and the model files into a Node `vm` context, with only `color()` stubbed. Keep `forward()` free of p5 calls so this works. There is no single-test filter: the script runs all 21 checks in about a second.
+The test loads `models/nn.js` and the model files into a Node `vm` context, with only `color()` stubbed. Keep `forward()` free of p5 calls so this works. There is no single-test filter: the script runs all 27 checks in about a second.
 
 ## Architecture
 
 - `index.html` loads scripts as plain globals, in order: `sketch.js`, `drawingboard/drawingboard.js`, `models/nn.js`, `models/model_N/model_N.js`. The CDN scripts carry SRI `integrity` hashes, so a version bump needs a new hash. No modules: every class and variable is global. `hideLoadingScreen()` is defined inline in `index.html` and called at the end of `setup()`.
 - `sketch.js` owns everything shared: `preload()` loads all 7 JSON weight files, fonts, backgrounds; `setup()` builds `mods` (7 entries); `active` is the 0-based index into `mods`. Models 1 and 2 are both `Model_1` (options `{softmax, accuracy}`), and Models 3 and 4 are both `Model_3` (options `{digits, font, title, accuracy}`); `sketch.js` passes the options. There is no `model_2.js` or `model_4.js`.
 - Coordinates: everything is drawn in a fixed 1600×900 design space (`DESIGN_W`/`DESIGN_H`), scaled by `S` and offset by `OX`/`OY` in `draw()`. Mouse input must go through `mx()`/`my()` to convert to design coordinates. Hard-coded neuron positions in model files are design coordinates.
-- `DrawingBoard` (`drawingboard/drawingboard.js`): draws into a 280×280 buffer. It also keeps the strokes as polylines (`this.strokes`). `_process()` calls the pure function `strokesToInput()` (bottom of `drawingboard.js`), which builds the model input from those polylines, not from the screen pixels. `training/strokes.py` is a line-for-line Python port used to render training data; `tests/forward.test.mjs` checks they agree, so change both together. It scales them to fit 20×20 with the stroke included, redraws them at a fixed `STROKE` width (2.4 model px, which matches MNIST's median width), then shifts the result so its center of mass is centered. Changing `STROKE` or this pipeline changes what every model sees. `getInputVector()` returns a cached 784×1 Math.js matrix and returns a **new object only when the drawing changes**. `getCellPositions()` returns cell centers as `{x, y}`.
+- `DrawingBoard` (`drawingboard/drawingboard.js`): draws into a 280×280 buffer. It also keeps the strokes as polylines (`this.strokes`). `getInputVector()` calls the pure function `strokesToInput()` (bottom of `drawingboard.js`), which builds the model input from those polylines, not from the screen pixels. `training/strokes.py` is a line-for-line Python port used to render training data; `tests/forward.test.mjs` checks they agree, so change both together. It scales them to fit 20×20 with the stroke included, redraws them at a fixed `STROKE` width (2.4 model px, which matches MNIST's median width), then shifts the result so its center of mass is centered. Changing `STROKE` or this pipeline changes what every model sees. `getInputVector()` returns a cached 784×1 Math.js matrix (`_mat`; a new point, stroke or `clear()` sets it to `null`) and returns a **new object only when the drawing changes**. `getCellPositions()` returns cell centers as `{x, y}`.
 - Three boards: `board1` for single-input models; `board2`/`board3` only for Model 5 (Siamese).
 - Each model class has a constructor, `forward(X)` and `draw(...)`. The constructor takes the parsed JSON, wraps the weights in `math.matrix` and precomputes neuron screen positions. `forward(X)` does the math only (`Z = W·A + b`, ReLU, softmax) and returns the output layer. `draw(...)` calls `forward` only when `X1 !== this._lastX`, which relies on the board's new-object-on-change contract. It then renders every frame.
 - `draw()` dispatch in `sketch.js` is special-cased by index:
   - `active === 4` (Model 5): `draw(vecA, vecB, cellsA, cellsB, show_lines, show_labels)`.
   - Others: `draw(vec, cells, show_lines, show_labels)`.
-- `models/nn.js` holds the shared helpers: `softmax`, `conv2d`, `maxPool`, `flattenHWC` (height, width, channel order, as trained in JAX), `featureMap`, and `MatrixBoard`. `MatrixBoard` draws one feature map as a small `p5.Image`. The CNN models fill their boards in `updateMaps()` from the same centered input they classify, only when the input changes.
+- `models/nn.js` holds the shared helpers: `softmax`, `conv2d`, `maxPool`, `flattenHWC` (height, width, channel order, as trained in JAX), `featureMap`, `MatrixBoard`, and the drawing helpers every model uses: `drawColumn` (a layer of neuron boxes), `drawLinks` / `drawInputLines` (connection lines) and `label` (gray layer names). `MatrixBoard` draws one feature map as a small `p5.Image`. The CNN models fill their boards in `updateMaps()` from the same centered input they classify, only when the input changes.
 
 ## Weight JSON format
 

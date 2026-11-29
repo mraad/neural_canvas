@@ -16,14 +16,8 @@ class DrawingBoard {
     this.pg = createGraphics(this.RES, this.RES);
     this.pg.pixelDensity(1);
 
-    this.drawing = false;
-    this.last = null;
-    this.strokes = [];        // what was drawn, as polylines in internal pixels; the model input is built from these
-    this._vec = new Array(this.MODEL * this.MODEL).fill(0);
-    this._dirty = false;
-    this._mat = null;
     this._cells = this._buildCells();
-    this.clear();
+    this.clear();             // sets strokes (polylines in internal pixels, the source of the model input) and the input cache
   }
 
   // ---------- pointer handling ----------
@@ -38,19 +32,18 @@ class DrawingBoard {
   }
 
   mousePressed(mx, my) {
-    if (!this.contains(mx, my)) return false;
+    if (!this.contains(mx, my)) return;
     this.drawing = true;
     this.last = this._toLocal(mx, my);
     this.pg.noStroke();
     this.pg.fill(255);
     this.pg.circle(this.last.x, this.last.y, this.brush);
     this.strokes.push([this.last]);
-    this._dirty = true;
-    return true;
+    this._mat = null;
   }
 
   mouseDragged(mx, my) {
-    if (!this.drawing) return false;
+    if (!this.drawing) return;
     const p = this._toLocal(mx, my);
     this.pg.stroke(255);
     this.pg.strokeWeight(this.brush);
@@ -62,15 +55,14 @@ class DrawingBoard {
     const st = this.strokes[this.strokes.length - 1], q = st[st.length - 1];
     if ((p.x - q.x) ** 2 + (p.y - q.y) ** 2 >= 4) {
       st.push(p);
-      this._dirty = true;
+      this._mat = null;
     }
-    return true;
   }
 
   mouseReleased() {
     if (this.drawing) {   // end the stroke exactly where the pen lifted
       const st = this.strokes[this.strokes.length - 1];
-      if (st[st.length - 1] !== this.last) { st.push(this.last); this._dirty = true; }
+      if (st[st.length - 1] !== this.last) { st.push(this.last); this._mat = null; }
     }
     this.drawing = false;
     this.last = null;
@@ -78,9 +70,7 @@ class DrawingBoard {
 
   clear() {
     this.pg.background(0);
-    this._vec = new Array(this.MODEL * this.MODEL).fill(0);
-    this._mat = null;
-    this._dirty = false;
+    this._mat = null;         // input cache; null means "rebuild from the strokes"
     this.drawing = false;
     this.last = null;
     this.strokes = [];
@@ -91,12 +81,7 @@ class DrawingBoard {
   // math.js column matrix (784 x 1) with values in [0, 1], row-major pixel order.
   // It is rebuilt only when the drawing changes, so calling it every frame is cheap.
   getInputVector() {
-    if (this._dirty) {
-      this._process();
-      this._dirty = false;
-      this._mat = null;
-    }
-    if (!this._mat) this._mat = math.matrix(this._vec.map((v) => [v]));
+    if (!this._mat) this._mat = math.matrix(strokesToInput(this.strokes, this.TARGET, this.STROKE).map((v) => [v]));
     return this._mat;
   }
 
@@ -114,10 +99,6 @@ class DrawingBoard {
       }
     }
     return cells;
-  }
-
-  _process() {
-    this._vec = strokesToInput(this.strokes, this.TARGET, this.STROKE);
   }
 
   // ---------- rendering ----------
@@ -145,7 +126,8 @@ class DrawingBoard {
 // MNIST-style preprocessing, done on the stroke geometry rather than on the on-screen pixels:
 // scale the drawing so it fits a target x target box (stroke included), draw it with the same
 // stroke width whatever size it was drawn at, then shift it so its center of mass sits in the
-// middle of the 28x28 grid. strokes: [[{x, y}, ...], ...]. Returns 784 values in [0, 1], row-major.
+// middle of the 28x28 grid, as far as the drawing stays inside the grid (a top-heavy 7 would
+// otherwise lose the end of its tail). strokes: [[{x, y}, ...], ...]. Returns 784 values in [0, 1], row-major.
 // training/strokes.py is a line-for-line port; tests/forward.test.mjs checks that they agree.
 function strokesToInput(strokes, target = 20, width = 2.4) {
   const M = 28, out = new Array(M * M).fill(0);
@@ -191,6 +173,12 @@ function strokesToInput(strokes, target = 20, width = 2.4) {
       t += v; cx += v * (c + 0.5); cy += v * (r + 0.5);
     }
   }
-  if (t > 0) render(ox + M / 2 - cx / t, oy + M / 2 - cy / t);
+  if (t > 0) {
+    const pad = width / 2 + 0.5;   // the pen's reach beyond a point, falloff included
+    const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+    const dx = clamp(M / 2 - cx / t, pad - (s * minX + ox), M - pad - (s * maxX + ox));
+    const dy = clamp(M / 2 - cy / t, pad - (s * minY + oy), M - pad - (s * maxY + oy));
+    render(ox + dx, oy + dy);
+  }
   return out;
 }

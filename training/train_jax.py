@@ -56,7 +56,7 @@ def gaussian_kernel(sigma, radius):
     return k / k.sum()
 
 
-def augment_images(key, x, elastic=34.0, thickness=True):
+def augment_images(key, x, elastic=0.0, thickness=False):
     """x: (B, 28, 28). Random affine plus elastic distortion (strength `elastic`, 0 = off), bilinear
     resampling; with `thickness`, 20% of images get thicker strokes and 10% thinner (3x3 max / min)."""
     B = x.shape[0]
@@ -275,8 +275,8 @@ def main():
     ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--stroke-frac", type=float, default=0.5, help="share of each batch that is rendered pen strokes")
-    ap.add_argument("--elastic", type=float, default=34.0, help="elastic distortion strength for MNIST images (0 = off)")
-    ap.add_argument("--thickness", type=int, default=1, help="1 = also make some MNIST images thicker or thinner")
+    ap.add_argument("--elastic", type=float, default=0.0, help="elastic distortion strength for MNIST images (0 = off)")
+    ap.add_argument("--thickness", type=int, default=0, help="1 = also make some MNIST images thicker or thinner")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--data", type=Path, default=Path.home() / "neural_canvas_train/data")
     ap.add_argument("--out", type=Path, required=True)

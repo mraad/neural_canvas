@@ -1,10 +1,5 @@
 class Model_5{
 	constructor(para){
-		this.Z1;
-		this.A1;
-		this.Z2;
-		this.A2;
-		this.Z3;
 
 		this.L1 = math.matrix(para.L1);
 		this.b1 = math.matrix(para.b1);
@@ -23,7 +18,6 @@ class Model_5{
 		this.L3_n = [];
 		this.L4_n = [];
 		this.L5_n = [];
-		this.dis;
 
 		this.col1 = color(0,255,0,150);
 		this.col2 = color(0,0,255,150);
@@ -44,25 +38,20 @@ class Model_5{
 
 	}
 	
+	// Green (same digit) -> blue at the trained same/different threshold -> red (different digit).
+	// 0.737 is "threshold" in training/results/m5_el0_th0_s0.metrics.json; update it with the weights.
 	getColor(value) {
+	    const T = 0.737;
 	    value = constrain(value, 0, 1);
 
 	    if (value <= 0.25) {
 	        return this.col1; // Green
-	    } 
-	    else if (value <= 0.65) {
-	        return lerpColor(
-	            this.col1,
-	            this.col2,
-	            (value - 0.25) / 0.40
-	        );
-	    } 
+	    }
+	    else if (value <= T) {
+	        return lerpColor(this.col1, this.col2, (value - 0.25) / (T - 0.25));
+	    }
 	    else {
-	        return lerpColor(
-	            this.col2,
-	            this.col3,
-	            (value - 0.65) / 0.35
-	        );
+	        return lerpColor(this.col2, this.col3, (value - T) / (1 - T));
 	    }
 	}
 
@@ -96,7 +85,6 @@ class Model_5{
 			  math.multiply(this.L2, this.A1),
 			  this.b2
 			  );
-			this.Z2_data = this.Z2.toArray();
 			this.A2 = math.map(this.Z2, x => Math.max(0, x));
 			this.A2_data = this.A2.toArray();
 			A2_arr.push(this.A2_data);
@@ -106,7 +94,6 @@ class Model_5{
 			  this.b3
 			  );
 
-			this.Z3_data = this.Z3.toArray();
 
 			this.A3 = math.map(this.Z3, x => Math.max(0, x));
 			this.A3_data = this.A3.toArray();
@@ -116,7 +103,6 @@ class Model_5{
 			  math.multiply(this.L4, this.A3),
 			  this.b4
 			  );
-			this.Z4_data = this.Z4.toArray();
 
 			// Unit-length embedding (trained this way), so distances run from 0 to 2.
 			const len = math.norm(math.flatten(this.Z4));
@@ -237,27 +223,9 @@ class Model_5{
 			}
 			pop();
 
-			push();
-			for(let i=0;i<this.L3_n.length;i++){
-			  for(let j=0;j<this.L4_n.length;j ++){
-			    let c6 = map(A4_arr[0][j][0],-0.2,0.15,0,1);
-			    stroke(255, 45, 241,c6*255);
-			    strokeWeight(1);
-			    line(this.L4_n[j][0],this.L4_n[j][1],this.L3_n[i][0],this.L3_n[i][1]);
-			  }
-			}
-			pop();
+			drawLinks(this.L3_n, this.L4_n, A4_arr[0], [255, 45, 241], 255, -0.2, 0.15);
 
-			push();
-			for(let i=0;i<this.L3_n.length;i++){
-			  for(let j=0;j<this.L5_n.length;j ++){
-			    let c6 = map(A4_arr[1][j][0],-0.2,0.15,0,1);
-			    stroke(255, 45, 241,c6*255);
-			    strokeWeight(1);
-			    line(this.L5_n[j][0],this.L5_n[j][1],this.L3_n[i][0],this.L3_n[i][1]);
-			  }
-			}
-			pop();
+			drawLinks(this.L3_n, this.L5_n, A4_arr[1], [255, 45, 241], 255, -0.2, 0.15);
 		}
 
 
@@ -300,7 +268,6 @@ class Model_5{
 				circle(this.L2_n[i][0],this.L2_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(A2_arr[0][i][0],0,8,0,1,true);
 				stroke(255,209,209);
 				strokeWeight(1);
 				fill(0);
@@ -326,7 +293,6 @@ class Model_5{
 				circle(this.L3_n[i][0],this.L3_n[i][1],10)
 			}else{
 				rectMode(CENTER,CENTER);
-				let colo = map(A3_arr[0][i][0],0,20,0,1,true);
 				stroke(255,62,87);
 				strokeWeight(1);
 				fill(0);
@@ -343,55 +309,9 @@ class Model_5{
 		}
 		pop();
 
-		push();
-		for(let i=0;i<this.L4_n.length;i++){
-			if((i>=this.output_dot_pos) && i<=(this.output_dot_pos+this.output_dot_num-1)){
-				stroke(76, 35, 101);
-				strokeWeight(1);
-				fill(0);
-				circle(this.L4_n[i][0],this.L4_n[i][1],10)
-			}else{
-				rectMode(CENTER,CENTER);
-				let colo = map(A4_arr[0][i][0],0,1,0,1,true);
-				stroke(76, 35, 101);
-				strokeWeight(1);
-				fill(colo*76,colo*35,colo*101);
-				rect(this.L4_n[i][0],this.L4_n[i][1],40,20,5,20,0,20);
+		drawColumn(this.L4_n, A4_arr[0], { rgb: [76, 35, 101], range: 1, h: 20, radii: [5, 20, 0, 20], dots: [this.output_dot_pos, this.output_dot_num] });
 
-				push();
-				textSize(10);
-				textAlign(CENTER, CENTER);
-				fill(255);
-				text(A4_arr[0][i][0].toFixed(3),this.L4_n[i][0],this.L4_n[i][1]);
-				pop();
-			}
-		}
-		pop();
-
-		push();
-		for(let i=0;i<this.L5_n.length;i++){
-			if((i>=this.output_dot_pos) && i<=(this.output_dot_pos+this.output_dot_num-1)){
-				stroke(76, 35, 101);
-				strokeWeight(1);
-				fill(0);
-				circle(this.L5_n[i][0],this.L5_n[i][1],10)
-			}else{
-				rectMode(CENTER,CENTER);
-				let colo = map(A4_arr[1][i][0],0,1,0,1,true);
-				stroke(76, 35, 101);
-				strokeWeight(1);
-				fill(colo*76,colo*35,colo*101);
-				rect(this.L5_n[i][0],this.L5_n[i][1],40,20,5,20,0,20);
-
-				push();
-				textSize(10);
-				textAlign(CENTER, CENTER);
-				fill(255);
-				text(A4_arr[1][i][0].toFixed(3),this.L5_n[i][0],this.L5_n[i][1]);
-				pop();
-			}
-		}
-		pop();
+		drawColumn(this.L5_n, A4_arr[1], { rgb: [76, 35, 101], range: 1, h: 20, radii: [5, 20, 0, 20], dots: [this.output_dot_pos, this.output_dot_num] });
 
 		pop();
 
@@ -420,47 +340,12 @@ class Model_5{
 		}
 
 		if(show_labels){
-			push();
-		    textSize(20);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Hidden Layers",(2*400+690)/2,120);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("1st Hidden Layer \n 40 Neurons",(2*this.L1_n[0][0])/2,820);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("2nd Hidden Layer \n 40 Neurons",(2*this.L2_n[0][0])/2,820);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("3rd Hidden Layer \n 40 Neurons",(2*this.L3_n[0][0])/2,820);
-		    pop();
-
-		    push();
-		    textSize(13);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Embedding of the 1st input. \n 32-Dimensional",(2*this.L4_n[0][0])/2,420);
-		    pop();
-
-		    push();
-		    textSize(13);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Embedding of the 2nd input. \n 32-Dimensional",(2*this.L4_n[0][0])/2,820);
-		    pop();
+			label("Hidden Layers",(2*400+690)/2,120, 20);
+		    label("1st Hidden Layer \n 40 Neurons",(2*this.L1_n[0][0])/2,820);
+		    label("2nd Hidden Layer \n 40 Neurons",(2*this.L2_n[0][0])/2,820);
+		    label("3rd Hidden Layer \n 40 Neurons",(2*this.L3_n[0][0])/2,820);
+		    label("Embedding of the 1st input. \n 32-Dimensional",(2*this.L4_n[0][0])/2,420, 13);
+		    label("Embedding of the 2nd input. \n 32-Dimensional",(2*this.L4_n[0][0])/2,820, 13);
 
 		    push();
 			let info = "Trained using JAX (Python)\n" +
