@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Static, client-side p5.js app that visualizes the live forward pass of seven small pre-trained networks (MNIST digits, Arabic-Indic digits, Persian digits, a Siamese net, two CNNs, a Quick, Draw! sketch classifier). No build system, no package manager, no linter. All seven models' weights are trained offline with JAX on a GPU box; the code is in `training/` (see `training/README.md`). Deployed via GitHub Pages: https://muhammadessa2002.github.io/neural_canvas/
+Static, client-side p5.js app that visualizes the live forward pass of seven small pre-trained networks (MNIST digits, Arabic-Indic digits, Persian digits, a Siamese net, two CNNs, a Quick, Draw! sketch classifier). No build system, no package manager, no linter. All seven models' weights are trained offline with JAX on a GPU machine; the code is in `training/` (see `training/README.md`). Deployed via GitHub Pages: https://mraad.github.io/neural_canvas/ (fork of MuhammadEssa2002/neural_canvas)
 
 ## Run
 
@@ -23,7 +23,7 @@ node tests/forward.test.mjs        # each model's forward() vs NumPy reference; 
 python3 tests/make_fixtures.py     # regenerate tests/fixtures.json after changing weights (needs NumPy)
 ```
 
-The test loads `models/nn.js` and the model files into a Node `vm` context, with only `color()` stubbed. Keep `forward()` free of p5 calls so this works. There is no single-test filter: the script runs all 21 checks in about a second.
+The test loads `models/nn.js` and the model files into a Node `vm` context, with only `color()` stubbed. Keep `forward()` free of p5 calls so this works. There is no single-test filter: the script runs all 27 checks in about a second.
 
 ## Architecture
 
@@ -36,7 +36,7 @@ The test loads `models/nn.js` and the model files into a Node `vm` context, with
 - `draw()` dispatch in `sketch.js` is special-cased by index:
   - `active === 4` (Model 5): `draw(vecA, vecB, cellsA, cellsB, show_lines, show_labels)`.
   - Others: `draw(vec, cells, show_lines, show_labels)`.
-- `models/nn.js` holds the shared helpers: `softmax`, `conv2d`, `maxPool`, `flattenHWC` (height, width, channel order, as trained in JAX), `featureMap`, and `MatrixBoard`. `MatrixBoard` draws one feature map as a small `p5.Image`. The CNN models fill their boards in `updateMaps()` from the same centered input they classify, only when the input changes.
+- `models/nn.js` holds the shared helpers: `softmax`, `conv2d`, `maxPool`, `flattenHWC` (height, width, channel order, as trained in JAX), `featureMap`, `MatrixBoard`, and the drawing helpers every model uses: `drawColumn` (a layer of neuron boxes), `drawLinks` / `drawInputLines` (connection lines) and `label` (gray layer names). `MatrixBoard` draws one feature map as a small `p5.Image`. The CNN models fill their boards in `updateMaps()` from the same centered input they classify, only when the input changes.
 
 ## Weight JSON format
 

@@ -13,16 +13,20 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const html = read("index.html");
 const [, mathUrl, mathSri] = html.match(/<script src="(https:[^"]*mathjs[^"]*)"\s+integrity="([^"]+)"/);
 const cached = new URL(`./.cache/mathjs-${mathSri.replace(/[^A-Za-z0-9]/g, "")}.js`, import.meta.url);
+const hashOf = (src) => "sha384-" + createHash("sha384").update(src).digest("base64");
 let mathSrc;
 try {
   mathSrc = readFileSync(cached, "utf8");
 } catch {
-  mathSrc = await (await fetch(mathUrl)).text();
-  mkdirSync(new URL("./.cache/", import.meta.url), { recursive: true });
-  writeFileSync(cached, mathSrc);
+  const res = await fetch(mathUrl);
+  if (!res.ok) throw new Error(`Math.js download failed: HTTP ${res.status}`);
+  mathSrc = await res.text();
+  if (hashOf(mathSrc) === mathSri) {   // cache only a verified file, so a bad download is not kept
+    mkdirSync(new URL("./.cache/", import.meta.url), { recursive: true });
+    writeFileSync(cached, mathSrc);
+  }
 }
-const sri = "sha384-" + createHash("sha384").update(mathSrc).digest("base64");
-if (sri !== mathSri) throw new Error(`Math.js hash mismatch: ${sri} != ${mathSri}`);
+if (hashOf(mathSrc) !== mathSri) throw new Error(`Math.js hash mismatch: ${hashOf(mathSrc)} != ${mathSri}`);
 
 // Only what the model constructors and forward() touch; drawing code is never called.
 const ctx = vm.createContext({ color: () => ({}), console });

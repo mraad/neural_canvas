@@ -119,99 +119,19 @@ class Model_6 {
 
 		pop();
 		if(!empty && show_lines){
-			push();
-			for(let i=0;i<this.L2_n.length;i++){
-			  for(let j=0;j<this.L1_n.length;j++){
-			    let c2 = map(this.A3_data[i][0],0,0.8,0,1);
-			    stroke(255, 209, 209,c2*255);
-			    strokeWeight(1);
-			    line(this.L1_n[j][0],this.L1_n[j][1],this.L2_n[i][0],this.L2_n[i][1]);
-			  }
-			}
-			pop();
+			drawLinks(this.L1_n, this.L2_n, this.A3_data, [255, 209, 209]);
 
-			push();
-			for(let i=0;i<this.L2_n.length;i++){
-			  for(let j=0;j<this.L3_n.length;j++){
-			    let c3 = map(this.A4_data[j],0,0.8,0,1);
-			    stroke(226, 62, 87,c3*255);
-			    strokeWeight(1);
-			    line(this.L3_n[j][0],this.L3_n[j][1],this.L2_n[i][0],this.L2_n[i][1]);
-			  }
-			}
-			pop();
+			drawLinks(this.L2_n, this.L3_n, this.A4_data, [226, 62, 87]);
 		}
 
 		push();
 
 
-		push();
-		for(let i=0;i<this.L1_n.length;i++){
-			if((i>=this.dot_pos) && i<=(this.dot_pos+this.dot_num-1)){
-				stroke(100,100,255);
-				strokeWeight(1);
-				fill(0);
-				circle(this.L1_n[i][0],this.L1_n[i][1],10)
-			}else{
-				rectMode(CENTER,CENTER);
-				let c1 = map(this.A2_data[i],0,12,0,1,true);
-				stroke(100,100,255);
-				strokeWeight(1);
-				fill(c1*100,c1*100,c1*255);
-				rect(this.L1_n[i][0],this.L1_n[i][1],40,30,20,0,20,0);
+		drawColumn(this.L1_n, this.A2_data, { rgb: [100, 100, 255], range: 12, radii: [20, 0, 20, 0], dots: [this.dot_pos, this.dot_num] });
 
-				push();
-				textSize(10);
-				textAlign(CENTER, CENTER);
-				fill(255);
-				text(this.A2_data[i][0].toFixed(3),this.L1_n[i][0],this.L1_n[i][1]);
-				pop();
-			}
-		}
-		pop();
+		drawColumn(this.L2_n, this.A3_data, { rgb: [255, 209, 209], range: 18, cap: 0.6, radii: [0, 20, 0, 20], dots: [this.dot_pos, this.dot_num] });
 
-		push();
-		for(let i=0;i<this.L2_n.length;i++){
-		  	if((i>=this.dot_pos) && i<=(this.dot_pos+this.dot_num-1)){
-				stroke(255,209,209);
-				strokeWeight(1);
-				fill(0);
-				circle(this.L2_n[i][0],this.L2_n[i][1],10)
-			}else{
-				rectMode(CENTER,CENTER);
-				let colo = map(this.A3_data[i][0],0,18,0,0.6,true);
-				stroke(255,209,209);
-				strokeWeight(1);
-				fill(colo*255,colo*209,colo*209);
-				rect(this.L2_n[i][0],this.L2_n[i][1],40,30,0,20,0,20);
-
-				push();
-				textSize(10);
-				textAlign(CENTER, CENTER);
-				fill(255);
-				text(this.A3_data[i][0].toFixed(3),this.L2_n[i][0],this.L2_n[i][1]);
-				pop();
-			}
-		}
-		pop();
-
-		push();
-		for(let i=0;i<this.L3_n.length;i++){
-		  rectMode(CENTER,CENTER);
-		  let colo = map(this.A4_data[i],0,1,0,1,true);
-		  stroke(255,62,87);
-		  strokeWeight(1);
-		  fill(colo*255,colo*62,colo*87);
-		  rect(this.L3_n[i][0],this.L3_n[i][1],60,30,0,20,20,20);
-
-		  push();
-		  textSize(15);
-		  textAlign(CENTER, CENTER);
-		  fill(255);
-		  text(this.A4_data[i].toFixed(3),this.L3_n[i][0],this.L3_n[i][1]);
-		  pop();
-		}
-		pop();
+		drawColumn(this.L3_n, this.A4_data, { rgb: [255, 62, 87], range: 1, w: 60, radii: [0, 20, 20, 20], size: 15 });
 
 		pop();
 
@@ -225,8 +145,6 @@ class Model_6 {
   		if(!empty){
 		    fill("#D3DAD9");
 		    textSize(100);
-		    //stroke(252, 173, 56);
-  			//strokeWeight(5);
   			noStroke();
 		    textAlign(CENTER, CENTER);
 		    text(this.predict(),1420,430);
@@ -234,61 +152,14 @@ class Model_6 {
 	    pop();
 
 	    if(show_labels){
-			push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Fully Connected Layer",(2*850+260)/2,130);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Convolutional Layer",(2*450+200)/2,130);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Pooling Layer",(2*720+60)/2,160);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("40 Neurons",(2*this.L1_n[0][0])/2,820);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("40 Neurons",(2*this.L2_n[0][0])/2,820);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Before\nReLU",(2*460+75)/2,820);
-		    pop();
-
-		    push();
-		    textSize(15);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("After\nReLU",(2*560+75)/2,820);
-		    pop();
-
-		    push();
-		    textSize(20);
-		    fill("#D3DAD9");
-			textAlign(CENTER, CENTER);
-			text("Prediction",1420,540);
-		    pop();
+			label("Fully Connected Layer",(2*850+260)/2,130);
+		    label("Convolutional Layer",(2*450+200)/2,130);
+		    label("Pooling Layer",(2*720+60)/2,160);
+		    label("40 Neurons",(2*this.L1_n[0][0])/2,820);
+		    label("40 Neurons",(2*this.L2_n[0][0])/2,820);
+		    label("Before\nReLU",(2*460+75)/2,820);
+		    label("After\nReLU",(2*560+75)/2,820);
+		    label("Prediction",1420,540, 20);
 
 		    push();
 			let info = "Trained using JAX (Python)\n" +

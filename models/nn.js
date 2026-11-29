@@ -129,3 +129,69 @@ class MatrixBoard {
         pop();
     }
 }
+
+// One column of neuron boxes, as every model draws its layers.
+// pos: [[x, y], ...]; values: one number (or [number]) per neuron.
+// rgb: layer color at full strength; range: value that gets full strength; cap: highest strength
+// (the light pink layer uses 0.6 so its white text stays readable). Rows in dots = [first, count]
+// stand for hidden neurons and show a small circle.
+function drawColumn(pos, values, { rgb, range, cap = 1, w = 40, h = 30, radii, size = 10, dots = null }) {
+    push();
+    for (let i = 0; i < pos.length; i++) {
+        const [x, y] = pos[i];
+        stroke(...rgb);
+        strokeWeight(1);
+        if (dots && i >= dots[0] && i < dots[0] + dots[1]) {
+            fill(0);
+            circle(x, y, 10);
+            continue;
+        }
+        const v = Array.isArray(values[i]) ? values[i][0] : values[i];
+        const c = map(v, 0, range, 0, cap, true);
+        rectMode(CENTER, CENTER);
+        fill(c * rgb[0], c * rgb[1], c * rgb[2]);
+        rect(x, y, w, h, ...radii);
+        push();
+        textSize(size);
+        textAlign(CENTER, CENTER);
+        fill(255);
+        text(v.toFixed(3), x, y);
+        pop();
+    }
+    pop();
+}
+
+// Centered label text in the light gray of all the layer names.
+function label(s, x, y, size = 15) {
+    push();
+    textSize(size);
+    fill("#D3DAD9");
+    textAlign(CENTER, CENTER);
+    text(s, x, y);
+    pop();
+}
+
+// Lines from every neuron in layer a to every neuron in layer b, colored by b's values:
+// value lo is invisible, hi gets full alpha. pos lists: [[x, y], ...]; values: one number (or [number]) per b neuron.
+function drawLinks(a, b, values, rgb, alpha = 255, lo = 0, hi = 0.8) {
+    push();
+    strokeWeight(1);
+    for (let i = 0; i < b.length; i++) {
+        const v = Array.isArray(values[i]) ? values[i][0] : values[i];
+        stroke(...rgb, map(v, lo, hi, 0, 1) * alpha);
+        for (const [x, y] of a) line(x, y, b[i][0], b[i][1]);
+    }
+    pop();
+}
+
+// Lines from every 15th input cell to each first-layer neuron, as bright as the cell's ink.
+function drawInputLines(cells, xs, nodes, alpha) {
+    push();
+    strokeWeight(0.6);
+    for (const [x, y] of nodes)
+        for (let i = 0; i < 783; i += 15) {
+            stroke(203, 241, 245, xs[i] * alpha);
+            line(cells[i].x, cells[i].y, x, y);
+        }
+    pop();
+}

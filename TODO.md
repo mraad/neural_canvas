@@ -4,11 +4,10 @@ Open work for this fork. Each item gives the reason. Items are in order of value
 
 ## Model input
 
-- [ ] **Stop the clipping of tall digits.** The center-of-mass shift in `strokesToInput()` can move a
-  top-heavy digit, for example 7, so far down that the end of its tail goes out of the 28×28 grid.
-  Limit the shift so that the box of the drawing stays in the grid. Change `drawingboard/drawingboard.js`
-  and `training/strokes.py` together. Then train all models again, because the training data has the
-  same clipping.
+- [x] **Stop the clipping of tall digits.** The center-of-mass shift now stops where the drawing would go
+  out of the grid (`strokesToInput()`, `training/strokes.py`, `prep_images.py`). A retrain of all seven
+  models with the fix gave no gain beyond noise (best: +0.06 points), and the current weights score the
+  same on the new input, so the weights did not change.
 - [ ] **Measure the cost of long drawings again.** `strokesToInput()` checks every pixel against every
   segment. The board now keeps fewer points, but this change has no measurement on a real long scribble.
   If a frame takes more than 33 ms, check only the segments near each pixel.

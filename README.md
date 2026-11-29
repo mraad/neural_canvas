@@ -197,7 +197,7 @@ the two embeddings is from 0 to 2.
 - Pairs of different digits have a median distance of 0.96.
 - A distance of less than about 0.74 is the best limit for "same digit".
 
-The bar on the right shows the distance. It is green for "same", blue in the middle and red for
+The bar on the right shows the distance. It is green for "same", blue at the 0.74 limit and red for
 "different". The figure shows a 7 and a 1 at a distance of 0.97.
 
 ![Model 5 with a 7 and a 1](assets/docs/model-5.jpg)
@@ -243,6 +243,7 @@ function `strokesToInput()` in `drawingboard/drawingboard.js` does this work.
    the value 1 inside the stroke. The value falls to 0 over the last cell at the edge of the stroke.
 5. The function calculates the center of mass of the result.
 6. The function draws the strokes again, moved so that the center of mass is at the center of the grid.
+   The move stops where the drawing would go out of the grid.
 
 The stroke width of 2.4 cells gives a measured width of 1.97 cells. MNIST digits have a median width of
 1.95 cells. Because of steps 3 and 4, the size and position of your drawing have almost no effect.
@@ -310,8 +311,6 @@ different result.
 - Models 3 and 4 have no real pen data for test. Their training data has images and strokes that
   follow the skeleton of each image. The skeleton-stroke test gives 95.3% (model 3) and 95.6% (model 4).
 - In model 7, some classes look alike when you draw quickly, for example tree and palm tree.
-- A digit with most of its ink at the top, for example 7, can move down so far during centering that the
-  end of its tail goes out of the 28×28 grid. The training data has the same effect.
 
 This project shows how a neural network works. It is not a production digit recognizer.
 
