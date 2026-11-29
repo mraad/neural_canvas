@@ -92,3 +92,13 @@ def segments_to_input(seg, mask, target=TARGET, width=WIDTH):
     cx = (img * gx.reshape(1, M, M)).sum((1, 2)) / safe
     cy = (img * gy.reshape(1, M, M)).sum((1, 2)) / safe
     return render(ox + jnp.where(tot > 0, M / 2 - cx, 0), oy + jnp.where(tot > 0, M / 2 - cy, 0))
+
+
+def render_npz(z, name, batch=2048):
+    """Draw a saved segment set (z[name + "_seg"], z[name + "_mask"]) with segments_to_input, in batches.
+    Returns (N, 28, 28) float32."""
+    import jax.numpy as jnp
+
+    seg, mask = z[f"{name}_seg"], z[f"{name}_mask"]
+    return np.concatenate([np.asarray(segments_to_input(jnp.asarray(seg[i:i + batch]), jnp.asarray(mask[i:i + batch])))
+                           for i in range(0, len(seg), batch)])

@@ -1,5 +1,12 @@
+// Used for Model 1 (MSE, raw output scores) and Model 2 (softmax output, cross-entropy): same layout.
+// opts: { softmax: true for Model 2, accuracy: text for the info panel }
 class Model_1{
-	constructor(para){
+	constructor(para, opts){
+		this.opts = opts;
+		this.hidden = para.L1.length;   // 20 for Model 1, 40 for Model 2
+		this.params = [1, 2, 3].reduce((n, i) => n + para[`L${i}`].length * para[`L${i}`][0].length + para[`b${i}`].length, 0);
+		this.alpha = opts.softmax ? 255 : 455;      // connection line strength
+		this.outRange = opts.softmax ? 1 : 0.6;     // output value that gets the full output color
 		this.Z1;
 		this.A1;
 		this.Z2;
@@ -59,11 +66,13 @@ class Model_1{
 		  );
 
 		this.Z3_data = this.Z3.toArray();
+		this.out = this.opts.softmax ? softmax(this.Z3) : this.Z3;
+		this.out_data = this.out.toArray();
 
 		this.predictions = this.Z3_data.map(row => row[0]);
 
 		this.highestIndex = this.predictions.indexOf(Math.max(...this.predictions));
-		return this.predictions;
+		return math.flatten(this.out).toArray();
 	}
 
 	draw(X1,cell_pos,show_lines,show_labels){
@@ -103,7 +112,7 @@ class Model_1{
 			push();
 			for(let j=0;j<this.L1_n.length;j++){
 				for(let i=0;i<783;i += 15){
-				  stroke(203, 241, 245,this.xs[i]*455);
+				  stroke(203, 241, 245,this.xs[i]*this.alpha);
 				  strokeWeight(0.6);
 				  line(cell_pos[i].x,cell_pos[i].y,this.L1_n[j][0],this.L1_n[j][1]);
 				}
@@ -114,7 +123,7 @@ class Model_1{
 			for(let i=0;i<this.L2_n.length;i++){
 			  for(let j=0;j<this.L1_n.length;j++){
 			    let c2 = map(this.A2_data[i][0],0,0.8,0,1);
-			    stroke(255, 209, 209,c2*455);
+			    stroke(255, 209, 209,c2*this.alpha);
 			    strokeWeight(1);
 			    line(this.L1_n[j][0],this.L1_n[j][1],this.L2_n[i][0],this.L2_n[i][1]);
 			  }
@@ -124,8 +133,8 @@ class Model_1{
 			push();
 			for(let i=0;i<this.L2_n.length;i++){
 			  for(let j=0;j<this.L3_n.length;j++){
-			    let c3 = map(this.Z3_data[j][0],0,0.8,0,1);
-			    stroke(226, 62, 87,c3*455);
+			    let c3 = map(this.out_data[j][0],0,0.8,0,1);
+			    stroke(226, 62, 87,c3*this.alpha);
 			    strokeWeight(1);
 			    line(this.L3_n[j][0],this.L3_n[j][1],this.L2_n[i][0],this.L2_n[i][1]);
 			  }
@@ -192,7 +201,7 @@ class Model_1{
 		push();
 		for(let i=0;i<this.L3_n.length;i++){
 		  rectMode(CENTER,CENTER);
-		  let colo = map(this.Z3_data[i][0],0,0.6,0,1,true);
+		  let colo = map(this.out_data[i][0],0,this.outRange,0,1,true);
 		  stroke(255,62,87);
 		  strokeWeight(1);
 		  fill(colo*255,colo*62,colo*87);
@@ -202,7 +211,7 @@ class Model_1{
 		  textSize(15);
 		  textAlign(CENTER, CENTER);
 		  fill(255);
-		  text(this.Z3_data[i][0].toFixed(3),this.L3_n[i][0],this.L3_n[i][1]);
+		  text(this.out_data[i][0].toFixed(3),this.L3_n[i][0],this.L3_n[i][1]);
 		  pop();
 		}
 		pop();
@@ -239,14 +248,14 @@ class Model_1{
 		    textSize(15);
 		    fill("#D3DAD9");
 			textAlign(CENTER, CENTER);
-			text("1st Hidden Layer \n 20 Neurons",(2*560+100)/2,820);
+			text(`1st Hidden Layer \n ${this.hidden} Neurons`,(2*560+100)/2,820);
 		    pop();
 
 		    push();
 		    textSize(15);
 		    fill("#D3DAD9");
 			textAlign(CENTER, CENTER);
-			text("2nd Hidden Layer \n 20 Neurons",(2*930+100)/2,820);
+			text(`2nd Hidden Layer \n ${this.hidden} Neurons`,(2*930+100)/2,820);
 		    pop();
 
 		    push();
@@ -266,10 +275,10 @@ class Model_1{
 		    push();
 			fill("#D3DAD9");
 			let info = "Trained using JAX (Python)\n" +
-			             "Parameters: 16,330\n" +
-			             "Test Accuracy: 94%\n" +
+			             `Parameters: ${this.params.toLocaleString("en-US")}\n` +
+			             `Test Accuracy: ${this.opts.accuracy}\n` +
 			             "Steps: 40,000 (batch 256)\n" +
-			             "Loss Function: MSE\n" +
+			             `Loss Function: ${this.opts.softmax ? "Cross-Entropy" : "MSE"}\n` +
 			             "Optimizer: Mini-Batch Adam.";
 
 			textSize(15); textAlign(CENTER, CENTER); fill(255); textLeading(25);

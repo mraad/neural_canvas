@@ -1,11 +1,10 @@
 class DrawingBoard {
-  constructor({ x = 0, y = 0, size = 280, brush = 20, radius = 20, label = "" } = {}) {
+  constructor({ x = 0, y = 0, size = 280, brush = 20, radius = 20 } = {}) {
     this.x = x;               // top-left, design coordinates
     this.y = y;
     this.size = size;         // on-screen size; internal buffer is always 280x280
     this.brush = brush;       // brush diameter in internal (280) pixels
     this.radius = radius;     // corner radius in internal pixels
-    this.label = label;
 
     this.RES = 280;
     this.MODEL = 28;
@@ -58,12 +57,21 @@ class DrawingBoard {
     this.pg.strokeCap(ROUND);
     this.pg.line(this.last.x, this.last.y, p.x, p.y);
     this.last = p;
-    this.strokes[this.strokes.length - 1].push(p);
-    this._dirty = true;
+    // Keep a point only once the pen has moved 2 internal pixels: every kept point is a segment the
+    // rasterizer checks for each of the 784 pixels, and closer points do not change the shape.
+    const st = this.strokes[this.strokes.length - 1], q = st[st.length - 1];
+    if ((p.x - q.x) ** 2 + (p.y - q.y) ** 2 >= 4) {
+      st.push(p);
+      this._dirty = true;
+    }
     return true;
   }
 
   mouseReleased() {
+    if (this.drawing) {   // end the stroke exactly where the pen lifted
+      const st = this.strokes[this.strokes.length - 1];
+      if (st[st.length - 1] !== this.last) { st.push(this.last); this._dirty = true; }
+    }
     this.drawing = false;
     this.last = null;
   }
@@ -130,14 +138,6 @@ class DrawingBoard {
     stroke(48);
     strokeWeight(1);
     rect(this.x, this.y, this.size, this.size, r);
-
-    if (this.label) {
-      noStroke();
-      fill(255);
-      textAlign(CENTER, BOTTOM);
-      textSize(16);
-      text(this.label, this.x + this.size / 2, this.y - 8);
-    }
     pop();
   }
 }

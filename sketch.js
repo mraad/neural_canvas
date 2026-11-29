@@ -7,6 +7,7 @@ let default_font, arabic_font, farsi_font;
 let board1, board2, board3;
 let show_lines = true;
 let show_labels = true;
+let show_classes = false;   // Model 7: list the classes it can recognize (H key)
 
 const DESIGN_W = 1600;
 const DESIGN_H = 900;
@@ -59,8 +60,8 @@ function setup() {
 
   bg_img = [img_4, img_5, img_1, img_2, img_3, "#222222", 0];
   mods = [
-    new Model_1(model1),
-    new Model_2(model2),
+    new Model_1(model1, { softmax: false, accuracy: "94%" }),
+    new Model_1(model2, { softmax: true, accuracy: "98%" }),
     new Model_3(model3, { digits: "٠١٢٣٤٥٦٧٨٩", font: arabic_font, title: "Arabic Digits",
                           accuracy: "98%" }),
     new Model_3(model4, { digits: "۰۱۲۳۴۵۶۷۸۹", font: farsi_font, title: "Persian (Farsi) Digits",
@@ -114,7 +115,7 @@ function draw() {
   if(show_labels){
     push();
     textSize(15); fill("#D3DAD9"); textLeading(40);
-    text("Press C to clear the board.\t\t||\t\tPress 1 to 7 to change Model.\t\t||\t\tPress F to change Background.\t\t||\t\tPress L to turn off / on network lines.\t\t||\t\tPress N to turn off / on labels.", 0, 20);
+    text("Press C to clear the board.\t\t||\t\tPress 1 to 7 to change Model.\t\t||\t\tPress F to change Background.\t\t||\t\tPress L to turn off / on network lines.\t\t||\t\tPress N to turn off / on labels.\t\t||\t\tPress H to list what Model 7 can draw.", 0, 20);
     pop();
   }
 
@@ -157,6 +158,7 @@ function keyPressed() {
   }
   if (k === "l") show_lines = !show_lines;
   if (k === "n") show_labels = !show_labels;
+  if (k === "h") show_classes = !show_classes;
   if (k === "f") bg_img_index = (bg_img_index + 1) % bg_img.length;
   if (k === "r") window.open("https://github.com/MuhammadEssa2002/neural_canvas", "_blank");
   if ("1234567".includes(k) && k !== "") active = int(k) - 1;

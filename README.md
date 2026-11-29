@@ -255,6 +255,7 @@ _Try the [live demo](https://muhammadessa2002.github.io/neural_canvas/) to see i
 | `f` | Cycle through backgrounds |
 | `l` | Turn network connection lines on / off |
 | `n` | Turn labels on / off |
+| `h` | In Model 7, show / hide the list of the 20 things it can recognize |
 | `r` | Open the GitHub repository in a new tab |
 
 ### Project Structure
@@ -265,10 +266,9 @@ _Try the [live demo](https://muhammadessa2002.github.io/neural_canvas/) to see i
 ├── sketch.js                   # p5.js sketch: drawing boards, input handling, scaling, controls
 ├── models/
 │   ├── model_1/
-│   │   ├── model_1.js          # Model 1 (MSE) forward pass and visualization
+│   │   ├── model_1.js          # Models 1 and 2 (same layout; sketch.js turns softmax on for Model 2)
 │   │   └── mnist_model_1.json  # Trained weights and biases for Model 1
 │   ├── model_2/
-│   │   ├── model_2.js          # Model 2 (softmax / cross-entropy) forward pass and visualization
 │   │   └── mnist_model_2.json  # Trained weights and biases for Model 2
 │   ├── nn.js                   # Shared helpers: softmax, convolution, max pooling, flatten, feature-map display (MatrixBoard)
 │   ├── model_3/
@@ -289,7 +289,9 @@ _Try the [live demo](https://muhammadessa2002.github.io/neural_canvas/) to see i
 │   ├── README.md               # GPU training pipeline: data, commands, how runs are picked
 │   ├── strokes.py              # Python port of the board's stroke rasterizer (NumPy and JAX)
 │   ├── prep_data.py            # Stroke datasets to training arrays
-│   ├── train_jax.py            # Trains Models 1, 2 and 6 (and an optional teacher) on one GPU
+│   ├── prep_quickdraw.py       # Quick, Draw! strokes to training arrays (Model 7)
+│   ├── prep_images.py          # MADBase / Hoda images to images plus skeleton strokes (Models 3 and 4)
+│   ├── train_jax.py            # Trains one browser model on one GPU
 │   ├── summarize.py            # Results table plus an independent check of each exported JSON
 │   ├── gpu_run.sh              # Runs one job on one GPU with logging
 │   └── results/                # Metrics of the shipped runs and the full sweep tables

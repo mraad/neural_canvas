@@ -1,2 +1,2 @@
-training/mnist.npz
 __pycache__/
+tests/.cache/

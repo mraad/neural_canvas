@@ -1,19 +1,18 @@
-"""Train a teacher or a browser model (1, 2, 6 or 7) with JAX: digits on MNIST images plus rendered pen
-strokes, or Model 7 on Quick, Draw! strokes (--task quickdraw, see prep_quickdraw.py).
+"""Train one browser model with JAX: Models 1, 2, 5, 6 on MNIST images plus rendered pen strokes,
+Model 7 on Quick, Draw! strokes (--task quickdraw), Models 3/4 on Arabic/Persian digits (--task arabic|persian).
 
-    python train_jax.py --role teacher --out runs/teacher.npz
-    python train_jax.py --role student --model 2 --teacher runs/teacher.npz --seed 0 --out runs/m2_s0
+    python train_jax.py --model 2 --seed 0 --out runs/m2_s0
 
 Runs on one GPU (pick it with CUDA_VISIBLE_DEVICES). Needs DATA/mnist.npz and DATA/strokes.npz
-(from prep_data.py). A student run writes OUT.json in the browser's weight format and OUT.metrics.json.
+(from prep_data.py). A run writes OUT.json in the browser's weight format and OUT.metrics.json.
 
 Each batch mixes MNIST images and de Jong pen strokes (--stroke-frac sets the share of strokes):
   images:  random affine (rotation, shear, scale, shift) plus elastic distortion (Simard et al. 2003)
   strokes: random affine on the pen points, then the board's own rasterizer (strokes.segments_to_input),
            so they look exactly like what drawingboard.js sends the model.
-Students learn from the labels and from the teacher's softened outputs (Hinton et al. 2015).
-Model 1 keeps its MSE loss: it regresses a mix of the one-hot label and the teacher's probabilities.
-Softmax students get a temperature fitted on the pendigits validation writers, folded into the last layer.
+Model 1 keeps its MSE loss on the one-hot label. Softmax models get a temperature fitted on the
+validation set, folded into the last layer. (Distillation from a larger teacher network was tried and
+did not help on real handwriting; see results/sweeps.txt.)
 """
 
 import argparse
@@ -26,7 +25,7 @@ import jax.numpy as jnp
 import numpy as np
 from jax.scipy.ndimage import map_coordinates
 
-from strokes import segments_to_input
+from strokes import render_npz, segments_to_input
 
 # ---------- data ----------
 
@@ -131,21 +130,13 @@ def init(key, arch):
                 {"w": he(next(ks), (800, 60), 800), "b": jnp.zeros(60)},
                 {"w": he(next(ks), (60, 40), 60), "b": jnp.zeros(40)},
                 {"w": he(next(ks), (40, 20), 40), "b": jnp.zeros(20)}]
-    if arch == "m6":
-        return [{"w": he(next(ks), (3, 3, 1, 8), 9), "b": jnp.zeros(8)},
-                {"w": he(next(ks), (1352, 40), 1352), "b": jnp.zeros(40)},
-                {"w": he(next(ks), (40, 40), 40), "b": jnp.zeros(40)},
-                {"w": he(next(ks), (40, 10), 40), "b": jnp.zeros(10)}]
-    # teacher: a larger CNN, never shipped to the browser
-    return [{"w": he(next(ks), (3, 3, 1, 64), 9), "b": jnp.zeros(64)},
-            {"w": he(next(ks), (3, 3, 64, 64), 576), "b": jnp.zeros(64)},
-            {"w": he(next(ks), (3, 3, 64, 128), 576), "b": jnp.zeros(128)},
-            {"w": he(next(ks), (3, 3, 128, 128), 1152), "b": jnp.zeros(128)},
-            {"w": he(next(ks), (2048, 512), 2048), "b": jnp.zeros(512)},
-            {"w": he(next(ks), (512, 10), 512), "b": jnp.zeros(10)}]
+    return [{"w": he(next(ks), (3, 3, 1, 8), 9), "b": jnp.zeros(8)},   # m6
+            {"w": he(next(ks), (1352, 40), 1352), "b": jnp.zeros(40)},
+            {"w": he(next(ks), (40, 40), 40), "b": jnp.zeros(40)},
+            {"w": he(next(ks), (40, 10), 40), "b": jnp.zeros(10)}]
 
 
-def apply(params, x, arch, key=None):
+def apply(params, x, arch):
     """x: (B, 28, 28) in [0, 1]. Returns logits (B, classes) (raw scores for m1)."""
     B = x.shape[0]
     if arch == "m7":
@@ -160,21 +151,11 @@ def apply(params, x, arch, key=None):
             a = a @ p["w"] + p["b"]
             a = jax.nn.relu(a) if i < len(params) - 1 else a
         return a
-    if arch == "m6":
-        a = pool(jax.nn.relu(conv(x[..., None], params[0]["w"], params[0]["b"])))
-        a = a.reshape(B, -1)                       # height, width, channel order, as model_6.js
-        a = jax.nn.relu(a @ params[1]["w"] + params[1]["b"])
-        a = jax.nn.relu(a @ params[2]["w"] + params[2]["b"])
-        return a @ params[3]["w"] + params[3]["b"]
-    a = x[..., None]
-    a = jax.nn.relu(conv(a, params[0]["w"], params[0]["b"]))
-    a = pool(jax.nn.relu(conv(a, params[1]["w"], params[1]["b"])))   # 24 -> 12
-    a = jax.nn.relu(conv(a, params[2]["w"], params[2]["b"]))
-    a = pool(jax.nn.relu(conv(a, params[3]["w"], params[3]["b"])))   # 8 -> 4
-    a = jax.nn.relu(a.reshape(B, -1) @ params[4]["w"] + params[4]["b"])
-    if key is not None:                                                # dropout 0.5 while training
-        a = a * jax.random.bernoulli(key, 0.5, a.shape) * 2.0
-    return a @ params[5]["w"] + params[5]["b"]
+    a = pool(jax.nn.relu(conv(x[..., None], params[0]["w"], params[0]["b"])))   # m6
+    a = a.reshape(B, -1)                       # height, width, channel order, as model_6.js
+    a = jax.nn.relu(a @ params[1]["w"] + params[1]["b"])
+    a = jax.nn.relu(a @ params[2]["w"] + params[2]["b"])
+    return a @ params[3]["w"] + params[3]["b"]
 
 
 # ---------- training ----------
@@ -204,9 +185,9 @@ def pair_metrics(emb, y, seed=0, n=20000):
     return float(auc), d, same
 
 
-def make_step(arch, teacher, kd, T, lr_fn):
-    def loss_fn(params, x, y, key):
-        out = apply(params, x, arch, key if arch == "teacher" else None)
+def make_step(arch, lr_fn):
+    def loss_fn(params, x, y):
+        out = apply(params, x, arch)
         if arch == "m5":   # contrastive loss on unit-length embeddings, over all pairs in the batch
             e = out / (jnp.linalg.norm(out, axis=-1, keepdims=True) + 1e-8)
             d = jnp.sqrt(jnp.maximum(((e[:, None, :] - e[None, :, :]) ** 2).sum(-1), 1e-12))
@@ -216,22 +197,13 @@ def make_step(arch, teacher, kd, T, lr_fn):
             neg = ((1 - same) * jax.nn.relu(MARGIN - d) ** 2).sum() / jnp.maximum((1 - same).sum(), 1)
             return pos + neg
         onehot = jax.nn.one_hot(y, out.shape[-1])
-        if teacher is None:
-            soft = None
-        else:
-            soft = jax.nn.softmax(apply(teacher, x, "teacher") / T)
         if arch == "m1":                                                # MSE, as Model 1 always was
-            target = onehot if soft is None else (1 - kd) * onehot + kd * soft
-            return jnp.mean(jnp.sum((out - target) ** 2, -1))
-        ce = -jnp.mean(jnp.sum(onehot * jax.nn.log_softmax(out), -1))
-        if soft is None:
-            return ce
-        kl = jnp.mean(jnp.sum(soft * (jnp.log(soft + 1e-12) - jax.nn.log_softmax(out / T)), -1))
-        return (1 - kd) * ce + kd * T * T * kl
+            return jnp.mean(jnp.sum((out - onehot) ** 2, -1))
+        return -jnp.mean(jnp.sum(onehot * jax.nn.log_softmax(out), -1))
 
     @jax.jit
-    def step(params, opt, x, y, key):
-        loss, g = jax.value_and_grad(loss_fn)(params, x, y, key)
+    def step(params, opt, x, y):
+        loss, g = jax.value_and_grad(loss_fn)(params, x, y)
         t = opt["t"] + 1
         lr = lr_fn(t)
         m = jax.tree.map(lambda m, g: 0.9 * m + 0.1 * g, opt["m"], g)
@@ -240,16 +212,6 @@ def make_step(arch, teacher, kd, T, lr_fn):
         return params, {"m": m, "v": v, "t": t}, loss
 
     return step
-
-
-def render(d, name, idx=None):
-    seg, mask = d[f"{name}_seg"], d[f"{name}_mask"]
-    if idx is not None:
-        seg, mask = seg[idx], mask[idx]
-    out = []
-    for i in range(0, len(seg), 2048):
-        out.append(np.asarray(segments_to_input(jnp.asarray(seg[i:i + 2048]), jnp.asarray(mask[i:i + 2048]))))
-    return np.concatenate(out)
 
 
 def evaluate(params, arch, sets):
@@ -306,13 +268,9 @@ def export(params, arch, T, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--role", choices=["teacher", "student"], required=True)
-    ap.add_argument("--model", type=int, choices=[1, 2, 3, 5, 6, 7], help="3 is also used for Model 4 (--task persian)")
+    ap.add_argument("--model", type=int, choices=[1, 2, 3, 5, 6, 7], required=True, help="3 is also used for Model 4 (--task persian)")
     ap.add_argument("--task", choices=["digits", "quickdraw", "arabic", "persian"], default="digits")
     ap.add_argument("--flip", type=int, default=1, help="quickdraw: 1 = random horizontal flips of the strokes")
-    ap.add_argument("--teacher", type=Path, help="teacher .npz; omit for a no-distillation baseline")
-    ap.add_argument("--kd", type=float, default=0.7, help="weight of the teacher's soft targets")
-    ap.add_argument("--T", type=float, default=4.0, help="distillation temperature")
     ap.add_argument("--steps", type=int, default=40000)
     ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--lr", type=float, default=2e-3)
@@ -324,7 +282,7 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
 
-    arch = "teacher" if a.role == "teacher" else f"m{a.model}"
+    arch = f"m{a.model}"
     qd = a.task == "quickdraw"
     image_task = a.task in ("arabic", "persian")   # Models 3 and 4: images plus skeleton strokes
     assert qd == (arch == "m7") and image_task == (arch == "m3"), "model / task mismatch"
@@ -332,17 +290,12 @@ def main():
     st = "st" if image_task else "dj"
     print(f"{arch}: devices {jax.devices()}", flush=True)
 
-    teacher = None
-    if a.teacher:
-        tz = np.load(a.teacher)
-        teacher = [{"w": jnp.asarray(tz[f"w{i}"]), "b": jnp.asarray(tz[f"b{i}"])} for i in range(len(tz.files) // 2)]
-
     key = jax.random.PRNGKey(a.seed)
     key, k = jax.random.split(key)
     params = init(k, arch)
     opt = adam_init(params)
     lr_fn = lambda t: a.lr * 0.5 * (1 + jnp.cos(jnp.pi * jnp.minimum(t / a.steps, 1.0)))  # noqa: E731
-    step = make_step(arch, teacher, a.kd, a.T, lr_fn)
+    step = make_step(arch, lr_fn)
 
     if qd:
         seg, mask, seg_y = jnp.asarray(d["qd_train_seg"]), jnp.asarray(d["qd_train_mask"]), jnp.asarray(d["qd_train_y"])
@@ -372,24 +325,24 @@ def main():
 
     t0 = time.time()
     for s in range(1, a.steps + 1):
-        key, kb, kd_ = jax.random.split(key, 3)
+        key, kb = jax.random.split(key)
         x, y = make_batch(kb)
-        params, opt, loss = step(params, opt, x, y, kd_)
+        params, opt, loss = step(params, opt, x, y)
         if s % 2000 == 0 or s == a.steps:
             print(f"step {s}/{a.steps} loss {float(loss):.4f} {time.time() - t0:.0f}s", flush=True)
 
     if image_task:
-        sets = {"image_test": (d["img_test"], d["img_test_y"]), "strokes_val": (render(d, "st_val"), d["st_val_y"]),
-                "strokes_test": (render(d, "st_test"), d["st_test_y"])}
+        sets = {"image_test": (d["img_test"], d["img_test_y"]), "strokes_val": (render_npz(d, "st_val"), d["st_val_y"]),
+                "strokes_test": (render_npz(d, "st_test"), d["st_test_y"])}
     elif qd:
-        sets = {"qd_val": (render(d, "qd_val"), d["qd_val_y"]), "qd_test": (render(d, "qd_test"), d["qd_test_y"])}
+        sets = {"qd_val": (render_npz(d, "qd_val"), d["qd_val_y"]), "qd_test": (render_npz(d, "qd_test"), d["qd_test_y"])}
     else:
         sets = {
             "mnist_test": (d["img_test"], d["img_test_y"]),
-            "strokes_val": (render(d, "dj_val"), d["dj_val_y"]),
-            "strokes_test": (render(d, "dj_test"), d["dj_test_y"]),
-            "pen_val": (render(d, "pen_val"), d["pen_val_y"]),
-            "pen_test": (render(d, "pen_test"), d["pen_test_y"]),
+            "strokes_val": (render_npz(d, "dj_val"), d["dj_val_y"]),
+            "strokes_test": (render_npz(d, "dj_test"), d["dj_test_y"]),
+            "pen_val": (render_npz(d, "pen_val"), d["pen_val_y"]),
+            "pen_test": (render_npz(d, "pen_test"), d["pen_test_y"]),
         }
     res = evaluate(params, arch, sets)
     if arch == "m5":   # accuracy at the threshold that is best on validation pairs, AUC on every set
@@ -413,17 +366,13 @@ def main():
         vkey = "qd_val" if qd else "strokes_val" if image_task else "pen_val"
         T = fit_temperature(res[vkey]["logits"], sets[vkey][1])
     metrics = {k: round(v["acc"], 2) for k, v in res.items()}
-    metrics.update(arch=arch, task=a.task, flip=a.flip, seed=a.seed, stroke_frac=a.stroke_frac, elastic=a.elastic, thickness=a.thickness, kd=a.kd if teacher is not None else 0.0, T_distill=a.T, temperature=round(T, 3),
+    metrics.update(arch=arch, task=a.task, flip=a.flip, seed=a.seed, stroke_frac=a.stroke_frac, elastic=a.elastic, thickness=a.thickness, temperature=round(T, 3),
                    steps=a.steps, seconds=round(time.time() - t0))
     print(json.dumps(metrics), flush=True)
 
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    if arch == "teacher":
-        np.savez(a.out, **{f"{k}{i}": np.asarray(p[k]) for i, p in enumerate(params) for k in ("w", "b")})
-        Path(str(a.out) + ".metrics.json").write_text(json.dumps(metrics))
-    else:
-        export(params, arch, T, str(a.out) + ".json")
-        Path(str(a.out) + ".metrics.json").write_text(json.dumps(metrics))
+    export(params, arch, T, str(a.out) + ".json")
+    Path(str(a.out) + ".metrics.json").write_text(json.dumps(metrics))
 
 
 if __name__ == "__main__":

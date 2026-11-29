@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Static, client-side p5.js app that visualizes the live forward pass of seven small pre-trained networks (MNIST digits, Arabic-Indic digits, Persian digits, a Siamese net, two CNNs, a Quick, Draw! sketch classifier). No build system, no package manager, no linter. Training code (JAX, run on a GPU box) exists for Models 1, 2 and 6 in `training/` (see `training/README.md`); the other models ship as exported weights only. Deployed via GitHub Pages: https://muhammadessa2002.github.io/neural_canvas/
+Static, client-side p5.js app that visualizes the live forward pass of seven small pre-trained networks (MNIST digits, Arabic-Indic digits, Persian digits, a Siamese net, two CNNs, a Quick, Draw! sketch classifier). No build system, no package manager, no linter. All seven models' weights are trained offline with JAX on a GPU box; the code is in `training/` (see `training/README.md`). Deployed via GitHub Pages: https://muhammadessa2002.github.io/neural_canvas/
 
 ## Run
 
@@ -14,7 +14,7 @@ A static server is required (p5 `preload()` fetches JSON/fonts/images, which `fi
 python -m http.server 8000   # then open http://localhost:8000
 ```
 
-Verify changes by loading the page and switching models with keys `1`–`7` (`c` clear, `f` background, `l` lines, `n` labels).
+Verify changes by loading the page and switching models with keys `1`–`7` (`c` clear, `f` background, `l` lines, `n` labels, `h` Model 7 class list).
 
 ## Test
 
@@ -28,7 +28,7 @@ The test loads `models/nn.js` and the model files into a Node `vm` context, with
 ## Architecture
 
 - `index.html` loads scripts as plain globals, in order: `sketch.js`, `drawingboard/drawingboard.js`, `models/nn.js`, `models/model_N/model_N.js`. The CDN scripts carry SRI `integrity` hashes, so a version bump needs a new hash. No modules: every class and variable is global. `hideLoadingScreen()` is defined inline in `index.html` and called at the end of `setup()`.
-- `sketch.js` owns everything shared: `preload()` loads all 7 JSON weight files, fonts, backgrounds; `setup()` builds `mods` (7 entries); `active` is the 0-based index into `mods`. Models 3 and 4 are both `Model_3` (in `models/model_3/model_3.js`). `sketch.js` passes each one its options: `{digits, font, title, epochs, optimizer}`. There is no `model_4.js`.
+- `sketch.js` owns everything shared: `preload()` loads all 7 JSON weight files, fonts, backgrounds; `setup()` builds `mods` (7 entries); `active` is the 0-based index into `mods`. Models 1 and 2 are both `Model_1` (options `{softmax, accuracy}`), and Models 3 and 4 are both `Model_3` (options `{digits, font, title, accuracy}`); `sketch.js` passes the options. There is no `model_2.js` or `model_4.js`.
 - Coordinates: everything is drawn in a fixed 1600×900 design space (`DESIGN_W`/`DESIGN_H`), scaled by `S` and offset by `OX`/`OY` in `draw()`. Mouse input must go through `mx()`/`my()` to convert to design coordinates. Hard-coded neuron positions in model files are design coordinates.
 - `DrawingBoard` (`drawingboard/drawingboard.js`): draws into a 280×280 buffer. It also keeps the strokes as polylines (`this.strokes`). `_process()` calls the pure function `strokesToInput()` (bottom of `drawingboard.js`), which builds the model input from those polylines, not from the screen pixels. `training/strokes.py` is a line-for-line Python port used to render training data; `tests/forward.test.mjs` checks they agree, so change both together. It scales them to fit 20×20 with the stroke included, redraws them at a fixed `STROKE` width (2.4 model px, which matches MNIST's median width), then shifts the result so its center of mass is centered. Changing `STROKE` or this pipeline changes what every model sees. `getInputVector()` returns a cached 784×1 Math.js matrix and returns a **new object only when the drawing changes**. `getCellPositions()` returns cell centers as `{x, y}`.
 - Three boards: `board1` for single-input models; `board2`/`board3` only for Model 5 (Siamese).

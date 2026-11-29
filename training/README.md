@@ -9,7 +9,9 @@ weights come back as the JSON files in `models/`. The browser code does not chan
 |---|---|
 | `strokes.py` | Strokes to 28×28 input. Same math as `strokesToInput()` in `drawingboard/drawingboard.js` (checked by `tests/forward.test.mjs`). NumPy version for one drawing, JAX version for batches. |
 | `prep_data.py` | Turns the downloaded stroke datasets into padded segment arrays (`strokes.npz`). |
-| `train_jax.py` | Trains the teacher or one browser model (1, 2 or 6) on one GPU. |
+| `prep_quickdraw.py` | Quick, Draw! stroke files to segment arrays for Model 7 (`quickdraw.npz`). |
+| `prep_images.py` | MADBase and Hoda images to MNIST-format images plus skeleton strokes for Models 3 and 4. |
+| `train_jax.py` | Trains one browser model (1–7; Model 4 is `--model 3 --task persian`) on one GPU. |
 | `summarize.py` | Table of all runs, plus an independent NumPy check of each exported JSON file. |
 | `gpu_run.sh` | Runs one job on one GPU with the right CUDA libraries, and logs it. |
 
@@ -44,9 +46,8 @@ Run every job inside tmux; independent jobs go on different GPUs at the same tim
 ```sh
 G=~/neural_canvas_train/code/training/gpu_run.sh; R=~/neural_canvas_train
 tmux new-session -d -s prep "$G 0 prep prep_data.py $R/data"
-tmux new-session -d -s train -n teacher "$G 0 teacher train_jax.py --role teacher --steps 60000 --out $R/runs/teacher.npz"
-# one window per run, spread over GPUs 0-3 (the teacher is only needed for --teacher/--kd runs)
-tmux new-window -t train -n m2 "$G 1 m2 train_jax.py --role student --model 2 --stroke-frac 0.5 --elastic 0 --thickness 0 --seed 0 --out $R/runs/m2"
+# one window per run, spread over GPUs 0-3
+tmux new-session -d -s train -n m2 "$G 1 m2 train_jax.py --model 2 --stroke-frac 0.5 --elastic 0 --thickness 0 --seed 0 --out $R/runs/m2"
 tmux new-session -d -s sum "$G 0 summary summarize.py $R/runs $R/code/models"
 ```
 
@@ -63,9 +64,10 @@ Chosen by `pen_val` from the 60 runs of sweeps 2 and 3 (`results/sweeps.txt`; me
 | 2 | `--model 2 --stroke-frac 0.5 --elastic 0 --thickness 0 --seed 0` | 93.26 | 91.05 | 98.46 |
 | 6 | `--model 6 --stroke-frac 0.5 --elastic 0 --thickness 1 --seed 1` | 95.38 | 92.91 | 99.11 |
 
-What did not help on real pen input: distillation from the teacher (`--teacher`, `--kd`), training on
-MNIST images only (`--stroke-frac 0`), and, for Models 2 and 6, elastic distortion. The teacher reaches
-99.5% on MNIST and 95.3% on pendigits, but its soft targets lowered the students' pen accuracy.
+What did not help on real pen input: training on MNIST images only (`--stroke-frac 0`), elastic distortion
+for Models 2 and 6, and distillation from a larger teacher network (99.5% on MNIST, 95.3% on pendigits), whose
+soft targets lowered the small models' pen accuracy. The distillation code was removed afterwards; its runs
+are in `results/sweeps.txt` (rows with `kd`).
 
 ## Phase 2: Models 5 and 7
 

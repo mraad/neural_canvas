@@ -13,14 +13,13 @@ import json
 import sys
 from pathlib import Path
 
-import jax.numpy as jnp
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "tests"))
 from make_fixtures import cnn, dense, softmax  # noqa: E402
-from strokes import segments_to_input  # noqa: E402
+from strokes import render_npz  # noqa: E402
 from train_jax import pair_metrics  # noqa: E402
 
 COLS = ["mnist_test", "strokes_val", "strokes_test", "pen_val", "pen_test"]
@@ -38,6 +37,11 @@ def numpy_forward(arch, m, X):
     return np.stack([cnn(m, x, [1], [2, 3, 4]).ravel() for x in X])
 
 
+def rendered(z, name):
+    """A saved segment set drawn as model inputs (float64 for the NumPy forward pass), with its labels."""
+    return render_npz(z, name).astype(np.float64), z[f"{name}_y"]
+
+
 def load_json(path):
     return {k: np.asarray(v, np.float64) for k, v in json.loads(Path(path).read_text()).items()}
 
@@ -47,23 +51,12 @@ def main():
     data = Path.home() / "neural_canvas_train/data"
     st = np.load(data / "strokes.npz")
 
-    def rendered(name):
-        x = np.concatenate([np.asarray(segments_to_input(jnp.asarray(st[f"{name}_seg"][i:i + 2048]), jnp.asarray(st[f"{name}_mask"][i:i + 2048])))
-                            for i in range(0, len(st[f"{name}_y"]), 2048)])
-        return x.astype(np.float64), st[f"{name}_y"]
-
-    pen_test = rendered("pen_test")
+    pen_test = rendered(st, "pen_test")
     rows = []
     qd_rows = []
     if (data / "quickdraw.npz").exists() and any(runs.glob("m7*.metrics.json")):   # Model 7 runs plus shipped weights
         q = np.load(data / "quickdraw.npz")
-
-        def qrendered(name):
-            x = np.concatenate([np.asarray(segments_to_input(jnp.asarray(q[f"{name}_seg"][i:i + 2048]), jnp.asarray(q[f"{name}_mask"][i:i + 2048])))
-                                for i in range(0, len(q[f"{name}_y"]), 2048)])
-            return x.astype(np.float64), q[f"{name}_y"]
-
-        qsets = {"qd_val": qrendered("qd_val"), "qd_test": qrendered("qd_test")}
+        qsets = {"qd_val": rendered(q, "qd_val"), "qd_test": rendered(q, "qd_test")}
         for mpath in sorted(runs.glob("m7*.metrics.json")):
             met = json.loads(mpath.read_text())
             m = load_json(str(mpath).replace(".metrics.json", ".json"))
@@ -81,14 +74,8 @@ def main():
         if not (data / f"{task}.npz").exists():
             continue
         z = np.load(data / f"{task}.npz")
-
-        def zrendered(name):
-            x = np.concatenate([np.asarray(segments_to_input(jnp.asarray(z[f"{name}_seg"][i:i + 2048]), jnp.asarray(z[f"{name}_mask"][i:i + 2048])))
-                                for i in range(0, len(z[f"{name}_y"]), 2048)])
-            return x.astype(np.float64), z[f"{name}_y"]
-
         zsets = {"image_test": (z["img_test"].astype(np.float64), z["img_test_y"]),
-                 "strokes_val": zrendered("st_val"), "strokes_test": zrendered("st_test")}
+                 "strokes_val": rendered(z, "st_val"), "strokes_test": rendered(z, "st_test")}
         for mpath in sorted(runs.glob(f"m3_{task}_*.metrics.json")):
             met = json.loads(mpath.read_text())
             m = load_json(str(mpath).replace(".metrics.json", ".json"))
@@ -112,7 +99,7 @@ def main():
     if len(sys.argv) > 2 and m5_rows:
         m = load_json(Path(sys.argv[2]) / "model_5/mnist_model_5.json")
         met = {"name": "SHIPPED model 5 (unit length)"}
-        for key, (x, y) in {"pen_val": rendered("pen_val"), "pen_test": pen_test}.items():
+        for key, (x, y) in {"pen_val": rendered(st, "pen_val"), "pen_test": pen_test}.items():
             emb = np.stack([dense(m, xi.reshape(784, 1), [1, 2, 3, 4]).ravel() for xi in x])
             met[f"{key}_auc"] = pair_metrics(emb, y, seed=1)[0] * 100
         m5_rows.append(met)
@@ -121,16 +108,15 @@ def main():
         met = json.loads(mpath.read_text())
         if met.get("task") in ("quickdraw", "arabic", "persian") or met.get("arch") == "m5":
             continue
-        if met["arch"] != "teacher":
-            m = load_json(str(mpath).replace(".metrics.json", ".json"))
-            met["numpy_pen_test"] = float((numpy_forward(met["arch"], m, pen_test[0]).argmax(1) == pen_test[1]).mean() * 100)
+        m = load_json(str(mpath).replace(".metrics.json", ".json"))
+        met["numpy_pen_test"] = float((numpy_forward(met["arch"], m, pen_test[0]).argmax(1) == pen_test[1]).mean() * 100)
         met["name"] = mpath.name.replace(".metrics.json", "")
         rows.append(met)
 
     if len(sys.argv) > 2:
         mn = np.load(data / "mnist.npz")
-        full = {"mnist_test": (mn["x_test"] / 255.0, mn["y_test"]), "strokes_val": rendered("dj_val"),
-                "strokes_test": rendered("dj_test"), "pen_val": rendered("pen_val"), "pen_test": pen_test}
+        full = {"mnist_test": (mn["x_test"] / 255.0, mn["y_test"]), "strokes_val": rendered(st, "dj_val"),
+                "strokes_test": rendered(st, "dj_test"), "pen_val": rendered(st, "pen_val"), "pen_test": pen_test}
         for arch, n in [("m1", 1), ("m2", 2), ("m6", 6)]:
             m = load_json(Path(sys.argv[2]) / f"model_{n}/mnist_model_{n}.json")
             met: dict = {k: float((numpy_forward(arch, m, x).argmax(1) == y).mean() * 100) for k, (x, y) in full.items()}

@@ -305,13 +305,23 @@ class Model_7 {
 			             "Optimizer: Mini-Batch Adam.";
 
 			textSize(15); textAlign(CENTER, CENTER); fill(255); textLeading(25);
-			text(info, 260, 690);
+			if (!show_classes) text(info, 260, 690);   // the class list (H key) takes this space
 			pop();
 
 			push();
 			textSize(20); textAlign(CENTER, CENTER); fill("#D3DAD9"); textLeading(18);
-			text("Quick Draw!\n20 classes classification\nDraw an Apple", 270, 180);
+			text("Quick Draw!\n20 classes classification\nPress H for what you can draw", 270, 180);
 			textLeading(30);
+			pop();
+		}
+
+		if (show_classes) {   // the 20 things this model can recognize, in two columns below the board
+			push();
+			noStroke(); textAlign(CENTER, CENTER);
+			fill("#D3DAD9"); textSize(17);
+			text("You can draw:", 265, 600);
+			fill(255); textSize(15);
+			this.labels.forEach((name, i) => text(name, i < 10 ? 185 : 345, 630 + (i % 10) * 22));
 			pop();
 		}
 
