@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run one Python job on one GPU of the training box and log its output.
 #   gpu_run.sh GPU LOGNAME python-args...
-# e.g. gpu_run.sh 0 teacher train_jax.py --role teacher --out ~/neural_canvas_train/runs/teacher.npz
+# e.g. gpu_run.sh 0 m2 train_jax.py --model 2 --seed 0 --out ~/neural_canvas_train/runs/m2
 # Start it inside tmux (one window per job) so it survives a dropped connection.
 set -o pipefail
 GPU=$1; NAME=$2; shift 2

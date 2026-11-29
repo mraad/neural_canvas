@@ -37,6 +37,14 @@ curl -sSL -o pendigits.zip "https://archive.ics.uci.edu/static/public/81/pen+bas
 mkdir -p dejong pendigits && tar xzf dejong.tar.gz -C dejong && (cd pendigits && python3 -m zipfile -e ../pendigits.zip .)
 ```
 
+## Hardware and software used
+
+One Linux GPU machine: 4× NVIDIA RTX PRO 6000 Blackwell (96 GB each), NVIDIA driver 595 (CUDA 13.2),
+96 CPU cores, about 1 TB of RAM, Python 3.12, JAX 0.12.1 installed as `jax[cuda13]` plus `numpy`,
+`pyarrow` and `pillow`. A training run of 40,000 steps takes about a minute on one GPU; several runs can
+share a GPU. Any CUDA GPU that JAX supports will do, only slower. If the machine's `LD_LIBRARY_PATH`
+points at an older system CUDA, JAX fails to load cuDNN; `gpu_run.sh` clears that variable for its job.
+
 ## Run
 
 Layout on the GPU machine: `~/neural_canvas_train/{code,data,runs,logs,.venv}`, with this repo's
