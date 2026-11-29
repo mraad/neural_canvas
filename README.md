@@ -1,469 +1,545 @@
-<!-- Improved compatibility of back to top link: See: https://github.com/othneildrew/Best-README-Template/pull/73 -->
 <a id="readme-top"></a>
 
-<!-- PROJECT SHIELDS -->
 [![Contributors][contributors-shield]][contributors-url]
 [![Forks][forks-shield]][forks-url]
 [![Stargazers][stars-shield]][stars-url]
 [![Issues][issues-shield]][issues-url]
 [![MIT License][license-shield]][license-url]
 
-
-
-<!-- PROJECT HEADER -->
 <br />
 <div align="center">
   <a href="https://mraad.github.io/neural_canvas/">
-    <img src="assets/no_bg_logo.png" alt="Logo" width="550" height="300">
+    <img src="assets/no_bg_logo.png" alt="Neural Canvas logo" width="550" height="300">
   </a>
-  <h3 align="center">Neural Canvas: MNIST Neural Network Visualizer</h3>
-
+  <h3 align="center">Neural Canvas: Neural Network Visualizer</h3>
   <p align="center">
-    An interactive, browser-based visualization of neural networks recognizing handwritten digits and simple sketches.
-    <br />
-    <a href="https://github.com/mraad/neural_canvas"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
-    <a href="https://mraad.github.io/neural_canvas/">View Demo</a>
+    Draw a digit or a sketch. Watch seven small neural networks process it, live, in your browser.
+    <br /><br />
+    <a href="https://mraad.github.io/neural_canvas/"><strong>Open the live demo</strong></a>
     &middot;
-    <a href="https://github.com/mraad/neural_canvas/issues/new?labels=bug">Report Bug</a>
+    <a href="https://github.com/mraad/neural_canvas/issues/new?labels=bug">Report a bug</a>
     &middot;
-    <a href="https://github.com/mraad/neural_canvas/issues/new?labels=enhancement">Request Feature</a>
+    <a href="https://github.com/mraad/neural_canvas/issues/new?labels=enhancement">Request a feature</a>
   </p>
 </div>
 
+> **About this fork.** This repository is a fork of
+> [Neural Canvas by Muhammad Essa](https://github.com/MuhammadEssa2002/neural_canvas).
+> In this fork, all seven models are retrained with the board's own preprocessing, and the code has a test.
+> The [Training](#training) section and [`training/README.md`](training/README.md) explain the changes.
+> The original project is the reference for the design of the application.
 
+## Contents
 
-> **About this fork.** This is a fork of [Neural Canvas by Muhammad Essa](https://github.com/MuhammadEssa2002/neural_canvas).
-> All seven models were retrained on a GPU against the board's own preprocessing (pen-stroke training data,
-> MNIST-style centering and a fixed stroke width), and the code was refactored and given a test. See
-> [Training](#training) and `training/README.md` for what changed and how to reproduce it. The original
-> project remains the reference for the app's design.
+1. [What Neural Canvas does](#what-neural-canvas-does)
+2. [Start the application](#start-the-application)
+3. [Use the application](#use-the-application)
+4. [The models](#the-models)
+5. [How the board makes the model input](#how-the-board-makes-the-model-input)
+6. [How the application runs a model](#how-the-application-runs-a-model)
+7. [Accuracy and limitations](#accuracy-and-limitations)
+8. [Training](#training)
+9. [Test the code](#test-the-code)
+10. [Weight file format](#weight-file-format)
+11. [Add a model](#add-a-model)
+12. [Project structure](#project-structure)
+13. [License and data licenses](#license-and-data-licenses)
+14. [Credits](#credits)
 
-<!-- TABLE OF CONTENTS -->
-<details>
-  <summary>Table of Contents</summary>
-  <ol>
-    <li>
-      <a href="#about-the-project">About The Project</a>
-      <ul>
-        <li><a href="#features">Features</a></li>
-        <li><a href="#models">Models</a></li>
-        <li><a href="#accuracy-and-limitations">Accuracy and Limitations</a></li>
-        <li><a href="#how-it-works">How It Works</a></li>
-        <li><a href="#built-with">Built With</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#getting-started">Getting Started</a>
-      <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#usage">Usage</a>
-      <ul>
-        <li><a href="#controls">Controls</a></li>
-        <li><a href="#project-structure">Project Structure</a></li>
-        <li><a href="#model-weight-format">Model Weight Format</a></li>
-      </ul>
-    </li>
-    <li><a href="#roadmap">Roadmap</a></li>
-    <li><a href="#contributing">Contributing</a></li>
-    <li><a href="#license">License</a></li>
-    <li><a href="#contact">Contact</a></li>
-    <li><a href="#acknowledgments">Acknowledgments</a></li>
-  </ol>
-</details>
+## What Neural Canvas does
 
+Neural Canvas is a web page. You draw on a board with the mouse or a finger. The page sends the drawing to a
+small neural network (a "model") and shows every layer of the model while you draw.
 
+- The page runs all calculations in your browser. It does not send data to a server.
+- The page uses [p5.js](https://p5js.org/) 1.11.10 to draw and [Math.js](https://mathjs.org/) 14.0.1 for matrix math.
+- Each model is a JSON file of weights. The forward pass is plain JavaScript (`Z = W·A + b`).
+- The page has seven models: four digit classifiers, one digit comparator (a Siamese network), one
+  convolutional digit classifier and one sketch classifier.
 
-<!-- ABOUT THE PROJECT -->
-## About The Project
+![Model 1 with a drawn 7](assets/docs/model-1.jpg)
 
-[![Neural Canvas Screen Shot][product-screenshot-1]](https://mraad.github.io/neural_canvas/)
+*Figure 1. Model 1. The board is on the left. The hidden layers are in the middle. The output layer and
+the prediction are on the right.*
 
-[![Neural Canvas Screen Shot][product-screenshot-2]](https://mraad.github.io/neural_canvas/)
+## Start the application
 
-[![Neural Canvas Screen Shot][product-screenshot-3]](https://mraad.github.io/neural_canvas/)
+The page must come from a web server. A browser blocks the weight files when you open `index.html`
+directly from the disk.
 
-Draw a digit (or, in Model 7, a simple sketch) on the 28×28 board and watch the activations flow through every layer in real time, from the input pixels, through the hidden layers, to the final prediction.
+### Use the live demo
 
-Everything runs client-side using [p5.js](https://p5js.org/) for rendering and [Math.js](https://mathjs.org/) for the matrix math. The networks were trained in Python (NumPy and JAX), and their weights are loaded from JSON files, so the forward pass you see on screen is computed live in the browser.
+1. Open https://mraad.github.io/neural_canvas/ in a browser.
 
-**Live demo:** https://mraad.github.io/neural_canvas/
+### Run the application on your computer
 
-### Features
+Prerequisites:
 
-* Draw digits on a 28×28 canvas with a soft, anti-aliased brush (MNIST-style input)
-* Live forward pass: every neuron's activation is displayed and color-coded
-* Connections light up according to the input pixels and layer activations
-* Seven pre-trained models you can switch between instantly, including one for Eastern Arabic-Indic digits (٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩), one for Persian (Farsi) digits (۰ ۱ ۲ ۳ ۴ ۵ ۶ ۷ ۸ ۹), a Siamese network that compares two drawn digits, a convolutional neural network (CNN) that shows its feature maps, and a deeper two-layer CNN that recognizes 20 kinds of sketches
-* Siamese mode with two drawing boards: both inputs pass through the same shared weights, and the Euclidean distance between their 32-dimensional embeddings is shown live
-* CNN mode: see the output of all eight 3×3 convolution filters for the digit you draw, before ReLU, after ReLU and after 2×2 max pooling, followed by the dense layers and the prediction
-* Sketch mode: a two-layer CNN trained on 20 Quick, Draw! categories (apple, car, moon, tree and more) shows the feature maps of all 16 first-layer filters and all 32 second-layer filters, then predicts the name of what you drew
-* Toggleable network connection lines
-* Multiple selectable backgrounds
-* Responsive canvas that scales to the window while preserving the layout
-* Mouse and touch support
-* Animated loading screen while the models, fonts and images are being loaded
+- A current browser (Chrome, Edge, Firefox or Safari).
+- Python 3, or Node.js.
+- An internet connection when the page loads. The page gets p5.js and Math.js from the jsDelivr CDN.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+Procedure:
 
-
-
-### Models
-
-Models 1 to 5 are fully connected networks using ReLU activations in the hidden layers, and Models 6 and 7 are convolutional neural networks (CNNs) with a fully connected head. Models 1, 2 and 6 were retrained on a GPU with JAX and mini-batch Adam (40,000 steps of 256 examples) on MNIST images plus MNIST digits redrawn from pen strokes with the board's own rasterizer (see [Training](#training)), Models 5 and 7 were retrained the same way (Model 5 on the same digit data, Model 7 on Quick, Draw! drawings as pen strokes, 100,000 steps), and Models 3 and 4 were retrained the same way on the MADBase (Arabic) and Hoda (Persian) digit datasets, whose images were also turned into strokes by tracing each digit's skeleton.
-
-| | Model 1 | Model 2 | Model 3 | Model 4 | Model 5 | Model 6 | Model 7 |
-|---|---|---|---|---|---|---|---|
-| Digit set / classes | Western Arabic numerals (0-9) | Western Arabic numerals (0-9) | Eastern Arabic-Indic numerals (٠-٩) | Persian (Farsi) numerals (۰-۹) | Pairs of drawn digits (compared, not classified) | Western Arabic numerals (0-9) | 20 Quick, Draw! sketch categories (apple, eye, cell phone, hat, face, moon, sun, cup, ice cream, pencil, ear, book, lollipop, leaf, t-shirt, car, palm tree, tree, line, mountain) |
-| Architecture | 784 → 20 → 20 → 10 | 784 → 40 → 40 → 10 | 784 → 20 → 20 → 15 → 10 | 784 → 20 → 20 → 15 → 10 | 784 → 40 → 40 → 40 → 32 | Conv 3×3×8 → MaxPool 2×2 → 1,352 → 40 → 40 → 10 | Conv 3×3×16 → MaxPool 2×2 → Conv 3×3×32 → MaxPool 2×2 → 800 → 60 → 40 → 20 |
-| Hidden layers | 2 | 2 | 3 | 3 | 3 | 1 convolutional + 2 dense | 2 convolutional + 2 dense |
-| Parameters | 16,330 | 33,450 | 16,595 | 16,595 | 35,992 | 56,250 | 56,120 |
-| Output | Raw scores | Softmax probabilities | Softmax probabilities | Softmax probabilities | 32-D embedding (no softmax) | Softmax probabilities | Softmax probabilities |
-| Loss function | Mean Squared Error | Cross-Entropy | Cross-Entropy | Cross-Entropy | Contrastive Loss | Cross-Entropy | Cross-Entropy |
-| Optimizer | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam | Mini-batch Adam |
-| Epochs | 40,000 steps | 40,000 steps | 40,000 steps | 40,000 steps | 40,000 steps | 40,000 steps | 100,000 steps |
-| Test accuracy | 94% | 98% | 98% | 97% | 98% (pairs) | 99% | 96% |
-| Training | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) | JAX (Python) |
-
-For Models 1 to 4, the predicted digit is the output neuron with the highest value. In the visualization, Model 2 draws its hidden layers as two columns of neurons to represent the wider layers, and Model 3 shows the additional third hidden layer and renders its prediction in Eastern Arabic-Indic script using the Noto Naskh Arabic font. Model 4 uses the same layer layout as Model 3 but renders its prediction in Persian (Farsi) script using the Parastoo font, which matters because the Persian glyphs for 4, 5 and 6 differ from the Arabic-Indic ones.
-
-Model 5 works differently. It is a Siamese network: it has no digit prediction. Instead, the same network (shared weights) maps each of two drawn digits to a 32-dimensional embedding scaled to length 1, and the Euclidean distance between the two embeddings (from 0 to 2) measures how different the drawings are. On real handwriting from writers it never saw, pairs of the same digit have a median distance of 0.02 and pairs of different digits 0.96; the best dividing line is about 0.74, which separates same from different pairs 95% of the time. A small distance means the network considers the two drawings similar, and a large distance means it considers them different. The visualization shows two drawing boards, one network column per input, the two embeddings on the right, and a colored distance bar that goes from green (similar) through blue to red (different). Training used contrastive loss, which pulls embeddings of matching pairs together and pushes non-matching pairs apart. Because 40 neurons per hidden layer would not fit on screen, each hidden layer shows a subset of its neurons, with dots standing in for the hidden ones.
-
-Model 6 is a convolutional neural network. The 28×28 drawing is convolved with eight 3×3 filters (stride 1, no padding), producing eight 26×26 feature maps. These pass through ReLU and are then reduced to 13×13 by 2×2 max pooling. The 1,352 pooled values (13 × 13 × 8) are flattened and fed to two fully connected layers of 40 neurons each, followed by a 10-neuron softmax output, and the prediction is the output neuron with the highest probability. The visualization shows, for the same centered 28×28 input that the network classifies, all eight filters as small heat maps in three stages: the convolution output before ReLU (mid-gray is zero, brighter is positive, darker is negative), the same map after ReLU, and the pooled map. Each map is scaled by its own maximum, so brightness can be compared within a map but not across filters. The two dense layers show a subset of their neurons (12 of 40), with dots standing in for the rest.
-
-Model 7 is a deeper CNN that classifies sketches instead of digits. It was trained on 20 categories from the Quick, Draw! dataset: apple, eye, cell phone, hat, face, moon, sun, cup, ice cream, pencil, ear, book, lollipop, leaf, t-shirt, car, palm tree, tree, line and mountain. The 28×28 drawing is convolved with sixteen 3×3 filters (26×26 maps), passed through ReLU and reduced to 13×13 by 2×2 max pooling. A second convolution with thirty-two 3×3 filters (each spanning all 16 channels) produces 11×11 maps, which pass through ReLU and a second 2×2 max pooling to give 5×5×32, or 800 values. These are flattened and fed to two fully connected layers of 60 and 40 neurons, followed by a 20-neuron softmax output, and the name of the class with the highest probability is shown in the prediction box. The visualization draws the post-ReLU maps of all 16 first-layer filters (26×26) and all 32 second-layer filters (11×11, in two columns), computed from the same centered 28×28 input that the network classifies, as in Model 6. Unlike Model 6, it does not show the pre-ReLU or pooled maps. Each map is scaled by its own maximum, so brightness can be compared within a map but not across filters. The dense layers show a subset of their neurons (12 of 60 and 12 of 40), with dots standing in for the rest, and all 20 output probabilities are displayed.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-### Accuracy and Limitations
-
-Models 1, 2 and 6 were trained on the MNIST handwritten digit dataset, Model 3 was trained on MADBase (Eastern Arabic-Indic digits, offered free of charge by the American University in Cairo), and Model 4 on the Hoda dataset (Persian digits, licensed for research and non-commercial use only), all in the same 28×28 format. Model 5 uses the same 28×28 input format and was trained on pairs of digit images. Model 7 was trained on 28×28 grayscale sketches from 20 Quick, Draw! categories rather than on digits. The test accuracies reported above (roughly 91% to 98%) were measured on held-out test data from those datasets.
-
-Real-time drawing on the board can behave differently from those test results. Digits drawn with a mouse or finger are often thicker, thinner, smaller, larger or more off-center than the images the models were trained on, and the brush has its own look compared to scanned handwriting. The board reduces this gap the way MNIST itself was made: it scales your drawing to fit a 20×20 box, redraws it with a fixed stroke width close to that of MNIST digits (whatever size you drew it at), and moves its center of mass to the middle of the 28×28 grid. Models 1, 2 and 6 were also trained on digits drawn as pen strokes, and were chosen by their accuracy on real tablet handwriting (the UCI pen-based digits). On handwriting from 14 writers they never saw, they score 81% (Model 1), 91% (Model 2) and 93% (Model 6). Because of this, the models may produce unexpected predictions or fluctuating values while you draw, and they will often be less accurate in the browser than their test accuracy suggests. This project is meant as a visual way to understand how a network works, not as a production-grade digit recognizer.
-
-For best results, draw the digit large, centered and with a single clear stroke, similar to MNIST samples. With Model 5, the distance between two drawings of the same digit is usually close to zero, but it can rise when the two drawings are written very differently. Models 2 and 6 have the highest test accuracy of the seven, but the same gap between test data and hand-drawn input applies to it. Model 7 has a 96% test accuracy on a 20-class problem (on Quick, Draw! drawings it never saw, drawn through the board's own preprocessing) and works best with simple, large, recognizable drawings, since some categories (for example tree and palm tree) can look alike when drawn quickly.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-### How It Works
-
-1. **Input.** The board records your strokes. They are scaled to fit a 20×20 box, redrawn at a fixed stroke width into a 28×28 grid, and shifted so their center of mass is in the middle, as in MNIST preprocessing. The grid is stored as a Math.js matrix with values in `[0, 1]` and flattened into a 784×1 vector.
-2. **Forward pass.** Each frame computes `Z = W·A + b` for every layer, applying ReLU in the hidden layers. Models 2, 3, 4, 6 and 7 additionally apply softmax to the output layer. Model 6 first applies a 3×3 convolution with eight filters, then ReLU and 2×2 max pooling, flattens the result into a 1,352-value vector, and continues through two dense layers. Model 7 stacks two such convolution blocks (16 filters, then 32 filters), flattens the resulting 800 values, and continues through two dense layers of 60 and 40 neurons. Model 5 runs the forward pass twice, once for each board, and its final layer is a linear 32-dimensional embedding with no activation.
-3. **Rendering.** Neurons are drawn as rounded rectangles whose fill intensity reflects their activation, with the numeric value printed inside. Connection opacity is driven by input pixel intensity and layer outputs. Everything is drawn in a fixed 1600×900 design space that is scaled to fit the window. For Models 6 and 7, the feature maps of each filter are drawn as small grayscale grids between the board and the dense layers.
-4. **Prediction.** The index of the largest output value is shown in the prediction box (as an Eastern Arabic-Indic digit for Model 3 and a Persian digit for Model 4). Model 7 shows the name of the predicted sketch class, such as apple or car. Model 5 instead computes the Euclidean distance between the two embeddings and displays it as a number and a color-coded bar.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-### Built With
-
-* [![JavaScript][JavaScript]][JavaScript-url]
-* [![p5.js][p5.js]][p5-url]
-* [![Math.js][Math.js]][Mathjs-url]
-* [![Python][Python]][Python-url]
-* [![NumPy][NumPy]][NumPy-url]
-* [![JAX][JAX]][JAX-url]
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- GETTING STARTED -->
-## Getting Started
-
-To get a local copy up and running, follow these simple steps.
-
-### Prerequisites
-
-A modern web browser and a local web server. A server is required because the sketch loads the model weights, fonts and images through p5.js `preload()`, which browsers block when opening `index.html` directly from the file system.
-
-p5.js and Math.js are loaded from the jsDelivr CDN, so an internet connection is needed on first load.
-
-* Python (for `http.server`) or Node.js (for `npx serve`), either one will do
-
-### Installation
-
-1. Clone the repo
+1. Clone the repository:
    ```sh
    git clone https://github.com/mraad/neural_canvas.git
    ```
-2. Move into the project folder
+2. Go to the project folder:
    ```sh
    cd neural_canvas
    ```
-3. Start any static server, for example:
+3. Start a web server:
    ```sh
-   python -m http.server 8000
+   python3 -m http.server 8000
    ```
-   or
-   ```sh
-   npx serve
-   ```
-4. Open `http://localhost:8000` in your browser
+4. Open `http://localhost:8000` in the browser.
 
-### Tests
+If the page shows "Failed to load", check the internet connection. If the page shows "Still loading..."
+for more than 20 seconds, make sure that you opened the page through the web server.
 
-The test runs each model's forward pass from the browser code in Node.js and compares the outputs with a NumPy reference. It needs Node.js 18 or newer and a network connection (it fetches the same Math.js file as `index.html` and checks its integrity hash).
+## Use the application
 
-```sh
-node tests/forward.test.mjs
-```
+### Draw and read the result
 
-After you change a model's weights, regenerate the expected outputs with `python3 tests/make_fixtures.py` (needs NumPy).
+1. Push a number key from `1` to `7` to select a model.
+2. Draw in the board with the mouse button pushed (or with a finger).
+3. Read the prediction on the right.
+4. Push `c` to clear the board.
 
-### Training
-
-Models 1, 2 and 6 are trained offline on a GPU with JAX; only their JSON weight files come back to the browser. The scripts, data sources and commands are in [`training/README.md`](training/README.md), and the results of every run are in `training/results/`.
-
-Each model was picked from several runs by its accuracy on real tablet handwriting from 30 writers (UCI pen-based digits), then tested once on 14 other writers:
-
-| | Real handwriting, 14 new writers | MNIST test |
-|---|---|---|
-| Model 1 | 77.4% → 80.6% | 93.8% → 94.5% |
-| Model 2 | 90.5% → 91.1% | 97.6% → 98.5% |
-| Model 6 | 89.8% → 92.9% | 98.3% → 99.1% |
-
-Knowledge distillation from a larger teacher network did not improve accuracy on real handwriting, and neither did elastic distortions of the MNIST images, so neither is in the final recipe.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- USAGE EXAMPLES -->
-## Usage
-
-Draw by clicking and dragging inside the board on the left. The network on the right updates live as you draw. In Model 5 (press `5`), two boards appear, one above the other. Draw a digit on each and watch the distance between their embeddings update. In Model 6 (press `6`), the feature maps of all eight convolution filters update as you draw. In Model 7 (press `7`), the feature maps of 16 first-layer and 32 second-layer filters update as you draw, and the network names the sketch it thinks you drew.
-
-_Try the [live demo](https://mraad.github.io/neural_canvas/) to see it in action._
+The model runs again each time the drawing changes. The values in the layers change while you draw.
 
 ### Controls
 
 | Key | Action |
 |-----|--------|
-| `c` | Clear the board (or both boards in Model 5) |
-| `1` | Switch to Model 1 |
-| `2` | Switch to Model 2 |
-| `3` | Switch to Model 3 |
-| `4` | Switch to Model 4 |
-| `5` | Switch to Model 5 (Siamese network, two boards) |
-| `6` | Switch to Model 6 (CNN with feature maps) |
-| `7` | Switch to Model 7 (two-layer CNN, Quick, Draw! sketch classifier) |
-| `f` | Cycle through backgrounds |
-| `l` | Turn network connection lines on / off |
-| `n` | Turn labels on / off |
-| `h` | In Model 7, show / hide the list of the 20 things it can recognize |
-| `r` | Open the GitHub repository in a new tab |
+| `1` to `7` | Select model 1 to 7 |
+| `c` | Clear the board (both boards in model 5) |
+| `f` | Show the next background |
+| `l` | Show or hide the connection lines |
+| `n` | Show or hide the labels |
+| `h` | In model 7, show or hide the list of the 20 things that the model can recognize |
+| `r` | Open this repository in a new tab |
 
-### Project Structure
+### Get good results
+
+- Draw large and in the center of the board.
+- Use one continuous stroke for each part of the digit.
+- In model 5, draw one digit on each board.
+- In model 7, push `h` to see what you can draw.
+
+## The models
+
+All models use 28×28 input (784 values from 0 to 1). The hidden layers use ReLU. The tests in the
+table use data that the model did not see during training. "Handwriting" is the UCI pen-based digits
+test set: real tablet strokes from 14 writers, drawn through the board's preprocessing.
+
+| Model | Recognizes | Architecture | Parameters | Loss | Main test result |
+|---|---|---|---|---|---|
+| 1 | Digits 0–9 | 784 → 20 → 20 → 10, raw scores | 16,330 | Mean squared error | MNIST 94.5%, handwriting 80.6% |
+| 2 | Digits 0–9 | 784 → 40 → 40 → 10, softmax | 33,450 | Cross-entropy | MNIST 98.5%, handwriting 91.1% |
+| 3 | Eastern Arabic-Indic digits ٠–٩ | 784 → 20 → 20 → 15 → 10, softmax | 16,595 | Cross-entropy | MADBase 98.3% |
+| 4 | Persian digits ۰–۹ | 784 → 20 → 20 → 15 → 10, softmax | 16,595 | Cross-entropy | Hoda 97.4% |
+| 5 | Same digit or not (two drawings) | 784 → 40 → 40 → 40 → 32, unit-length embedding | 35,992 | Contrastive | Pair accuracy: MNIST 98.5%, handwriting 94.6% |
+| 6 | Digits 0–9 | Conv 3×3×8 → max pool 2×2 → 1,352 → 40 → 40 → 10, softmax | 56,250 | Cross-entropy | MNIST 99.1%, handwriting 92.9% |
+| 7 | 20 sketch classes (Quick, Draw!) | Conv 3×3×16 → pool → conv 3×3×32 → pool → 800 → 60 → 40 → 20, softmax | 56,120 | Cross-entropy | Quick, Draw! 96.5% |
+
+All models are trained with JAX and mini-batch Adam, batch size 256. Models 1 to 6 use 40,000 steps.
+Model 7 uses 100,000 steps. The [Training](#training) section gives the data and the method.
+
+### Model 1: digits, mean squared error
+
+Model 1 is the smallest digit classifier. Its output layer gives raw scores, not probabilities. The
+training loss is the mean squared error between the scores and the one-hot label. The prediction is
+the output with the highest score.
+
+![Model 1](assets/docs/model-1.jpg)
+
+### Model 2: digits, softmax
+
+Model 2 has the same layout as model 1, with 40 neurons in each hidden layer. Its output layer uses
+softmax, so the 10 outputs are probabilities with a sum of 1. The screen shows 12 of the 40 neurons in
+each hidden layer. Dots stand for the other neurons.
+
+Models 1 and 2 use the same JavaScript class, `Model_1`. The option `softmax: true` makes model 2.
+
+![Model 2](assets/docs/model-2.jpg)
+
+### Model 3: Eastern Arabic-Indic digits
+
+Model 3 recognizes the digits ٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩. It has three hidden layers. It shows the prediction
+in the Noto Naskh Arabic font. The figure shows the digit ٧ (seven).
+
+![Model 3 with the digit seven](assets/docs/model-3.jpg)
+
+### Model 4: Persian digits
+
+Model 4 has the same layout as model 3. It recognizes the Persian digits ۰ ۱ ۲ ۳ ۴ ۵ ۶ ۷ ۸ ۹. The Persian
+glyphs for 4, 5 and 6 are different from the Arabic-Indic glyphs. Model 4 shows the prediction in the
+Parastoo font. The figure shows the digit ۸ (eight).
+
+Models 3 and 4 use the same JavaScript class, `Model_3`. `sketch.js` gives each model its glyphs, font
+and title.
+
+![Model 4 with the digit eight](assets/docs/model-4.jpg)
+
+### Model 5: Siamese network
+
+Model 5 does not classify. It has two boards. The same network (shared weights) changes each drawing
+into a 32-value embedding. The page scales each embedding to length 1. The Euclidean distance between
+the two embeddings is from 0 to 2.
+
+- A small distance means that the model sees the same digit.
+- A large distance means that the model sees two different digits.
+- On real handwriting, pairs of the same digit have a median distance of 0.02.
+- Pairs of different digits have a median distance of 0.96.
+- A distance of less than about 0.74 is the best limit for "same digit".
+
+The bar on the right shows the distance. It is green for "same", blue in the middle and red for
+"different". The figure shows a 7 and a 1 at a distance of 0.97.
+
+![Model 5 with a 7 and a 1](assets/docs/model-5.jpg)
+
+### Model 6: convolutional digits
+
+Model 6 is a convolutional neural network (CNN). Eight 3×3 filters move over the 28×28 input (stride 1,
+no padding). This gives eight 26×26 feature maps. ReLU and 2×2 max pooling make them 13×13. The 1,352
+pooled values (13 × 13 × 8, in height, width, channel order) go to two dense layers of 40 neurons and
+a softmax output.
+
+The screen shows each filter in three steps: before ReLU, after ReLU and after pooling. Before ReLU,
+mid-gray is zero, light is positive and dark is negative. The page scales each map to its own maximum.
+You can compare brightness in one map. You cannot compare brightness between two filters.
+
+![Model 6 with feature maps](assets/docs/model-6.jpg)
+
+### Model 7: sketches
+
+Model 7 classifies sketches into 20 classes from the Quick, Draw! dataset: apple, eye, cell phone, hat,
+face, moon, sun, cup, ice cream, pencil, ear, book, lollipop, leaf, t-shirt, car, palm tree, tree, line
+and mountain. It has two convolution blocks (16 filters, then 32 filters, each with ReLU and 2×2 max
+pooling), two dense layers of 60 and 40 neurons and 20 softmax outputs. The screen shows the maps of all
+16 first-layer filters and all 32 second-layer filters after ReLU. The prediction box shows the class name.
+
+![Model 7 with a drawn sun](assets/docs/model-7.jpg)
+
+Push `h` to show the 20 classes below the board. Push `h` again to show the model information.
+
+![Model 7 with the class list](assets/docs/model-7-classes.jpg)
+
+## How the board makes the model input
+
+The models were trained on 28×28 images. A drawing on the board is larger and has a different stroke
+width. The board changes the drawing into model input in the same way that MNIST was made. The
+function `strokesToInput()` in `drawingboard/drawingboard.js` does this work.
+
+1. The board records each stroke as a list of points (a polyline). It keeps a point only after the pen
+   moves 2 pixels on the internal 280×280 buffer.
+2. The function finds the box around all points.
+3. The function scales the drawing so that the box and the stroke fit in 20×20 cells.
+4. The function draws the strokes into the 28×28 grid with a round pen of width 2.4 cells. A cell gets
+   the value 1 inside the stroke. The value falls to 0 over the last cell at the edge of the stroke.
+5. The function calculates the center of mass of the result.
+6. The function draws the strokes again, moved so that the center of mass is at the center of the grid.
+
+The stroke width of 2.4 cells gives a measured width of 1.97 cells. MNIST digits have a median width of
+1.95 cells. Because of steps 3 and 4, the size and position of your drawing have almost no effect.
+
+![A large 7 and a small 7 give almost the same input](assets/docs/preprocessing.png)
+
+*Figure 2. Left: the board. Right: the 28×28 model input, one square for each cell. Top: a large 7 in
+the center. Bottom: a small 7 in the corner. The two inputs are almost the same.*
+
+`training/strokes.py` contains a Python copy of `strokesToInput()`. The training scripts use this copy to
+make training data, so the models see the same input in training and in the browser. The test makes sure
+that the two copies give the same values.
+
+## How the application runs a model
+
+### Files and load order
+
+`index.html` loads the scripts as plain global scripts, in this order:
+
+1. p5.js and Math.js from the jsDelivr CDN, with Subresource Integrity (SRI) hashes.
+2. `sketch.js`: the board, the controls, the scaling and the main draw loop.
+3. `drawingboard/drawingboard.js`: the `DrawingBoard` class and `strokesToInput()`.
+4. `models/nn.js`: shared functions (`softmax`, `conv2d`, `maxPool`, `flattenHWC`, `featureMap`) and
+   `MatrixBoard`, which draws one feature map.
+5. `models/model_1/model_1.js`, `model_3.js`, `model_5.js`, `model_6.js` and `model_7.js`.
+
+`sketch.js` loads the seven JSON weight files in `preload()`. It makes the list `mods` in `setup()`.
+The variable `active` is the index of the selected model in `mods`.
+
+### Each frame
+
+The page draws 30 frames each second in a design space of 1600 × 900 units. It scales this space to the
+window.
+
+1. `sketch.js` gets the input from the board with `getInputVector()`.
+2. The board returns a new input object only when the drawing changes.
+3. The model calls `forward()` only when it gets a new input object.
+4. `forward()` calculates all layers and keeps the values.
+5. `draw()` shows the layers with the kept values.
+
+### Performance
+
+The values below are from headless Chrome on an Apple M4 Max laptop. They include the time to put the
+frame on the screen.
+
+| Model | Frame, no change | Frame, while you draw |
+|---|---|---|
+| 1 | 4.9 ms | 5.9 ms |
+| 5 | 6.3 ms | 7.3 ms |
+| 6 | 4.9 ms | 8.4 ms |
+| 7 | 5.5 ms | 12.3 ms |
+
+A frame has a budget of 33 ms at 30 frames each second. The `strokesToInput()` time increases with the
+number of points: 1.3 ms for 100 points, 5.1 ms for 500 points.
+
+## Accuracy and limitations
+
+The test results in [The models](#the-models) come from test data. A drawing in the browser can give a
+different result.
+
+- The board preprocessing makes size, position and stroke width almost the same as in the training
+  data. A very unusual handwriting style can still give a wrong prediction.
+- For models 1, 2 and 6, the best estimate of browser accuracy is the handwriting test (real tablet
+  strokes): 80.6%, 91.1% and 92.9%.
+- Models 3 and 4 have no real pen data for test. Their training data has images and strokes that
+  follow the skeleton of each image. The skeleton-stroke test gives 95.3% (model 3) and 95.6% (model 4).
+- In model 7, some classes look alike when you draw quickly, for example tree and palm tree.
+- A digit with most of its ink at the top, for example 7, can move down so far during centering that the
+  end of its tail goes out of the 28×28 grid. The training data has the same effect.
+
+This project shows how a neural network works. It is not a production digit recognizer.
+
+## Training
+
+The page does not train. Training runs on a GPU machine with JAX. Only the JSON weight files come back
+to the browser. [`training/README.md`](training/README.md) gives the commands, the hardware and the
+results of each run.
+
+### Training data
+
+![Samples of the training data](assets/docs/data-samples.png)
+
+*Figure 3. One sample for each label, as the model sees it. Rows from top to bottom: MNIST images,
+MNIST digits as pen strokes (de Jong), UCI pen-based digits, Quick, Draw! (the first 10 classes),
+MADBase skeleton strokes, Hoda skeleton strokes.*
+
+| Model | Training data | Selection data (picks the run) | Test data |
+|---|---|---|---|
+| 1, 2, 5, 6 | MNIST images (54,000) and the same digits as pen strokes (de Jong), half of each batch | UCI pen digits, 30 writers | UCI pen digits, 14 other writers; MNIST test images |
+| 3 | MADBase images and their skeleton strokes | Last 10% of the MADBase training set | MADBase test set (10,000) |
+| 4 | Hoda images and their skeleton strokes | Last 10% of the Hoda training set | Hoda test set (20,000) |
+| 7 | Quick, Draw! strokes, 30,000 for each class | 3,000 for each class | 3,000 for each class |
+
+The training scripts draw all strokes with the Python copy of the board's preprocessing. This makes
+the training input the same as the browser input.
+
+### Method
+
+- Each image gets a random rotation, shear, scale and shift. Some runs also use elastic distortion or
+  thicker and thinner strokes.
+- Each stroke drawing gets a random rotation, shear and aspect change before it is drawn. Model 7 also
+  gets a random left-right flip.
+- Softmax models get a temperature that is fit on the selection data. The temperature is put into the
+  last layer of the JSON file, so the browser code does not change.
+- Model 5 uses a contrastive loss on unit-length embeddings, with a margin of 1.0.
+- For each model, several runs use different settings and seeds on four GPUs at the same time. The run
+  with the best selection result goes into the JSON file. No run is picked by a test result.
+
+### Results
+
+| Model | Previous weights | New weights | Test |
+|---|---|---|---|
+| 1 | 77.4% | 80.6% | Handwriting, 14 writers |
+| 2 | 90.5% | 91.1% | Handwriting, 14 writers |
+| 3 | 90.0% | 95.3% | MADBase skeleton strokes |
+| 4 | 51.8% | 95.6% | Hoda skeleton strokes |
+| 5 | 93.6% | 98.4% | Pair ROC AUC, handwriting |
+| 6 | 89.8% | 92.9% | Handwriting, 14 writers |
+| 7 | 71.7% | 96.5% | Quick, Draw! test drawings |
+
+These methods did not help on real handwriting: distillation from a larger teacher model, elastic
+distortion for models 2 and 6, and training on MNIST images only. `training/results/` contains the
+results of all runs.
+
+### Train a model again
+
+1. Read [`training/README.md`](training/README.md).
+2. Prepare a GPU machine with the software in that file.
+3. Download the data with the commands in that file.
+4. Run `prep_data.py` (and `prep_quickdraw.py` or `prep_images.py` for models 7, 3 and 4).
+5. Run `train_jax.py` with the options in the "Shipped runs" table of that file.
+6. Run `summarize.py` to compare the runs.
+7. Copy the JSON file of the best run into `models/model_N/mnist_model_N.json`.
+8. Run the test.
+
+## Test the code
+
+The test runs the board preprocessing and the forward pass of each model in Node.js. It compares the
+results with NumPy copies.
+
+Prerequisites: Node.js 18 or newer.
+
+1. Go to the project folder.
+2. Run the test:
+   ```sh
+   node tests/forward.test.mjs
+   ```
+3. Make sure that the last line is `all checks passed`.
+
+The test does 27 checks: 6 drawings through `strokesToInput()`, 3 inputs through each of models 1, 2, 3,
+4, 6 and 7, and 3 drawing pairs through model 5. The first run downloads Math.js into `tests/.cache/`.
+The test makes sure that the file has the same SRI hash as in `index.html`.
+
+When you change a weight file, make the expected values again before you run the test. This step needs
+Python 3 and NumPy:
+
+```sh
+python3 tests/make_fixtures.py
+```
+
+## Weight file format
+
+Each JSON file contains the weights and biases of all layers. A dense weight `Ln` has the shape
+(neurons in layer n, neurons in layer n−1). A dense bias `bn` is a column of the same height.
+
+Models 1 and 2 (three layers):
+
+```json
+{ "L1": [[...]], "b1": [[...]], "L2": [[...]], "b2": [[...]], "L3": [[...]], "b3": [[...]] }
+```
+
+Models 3, 4 and 5 (four layers) add `L4` and `b4`. In model 5, `L4` gives the 32-value embedding. The
+page scales the embedding to length 1.
+
+Model 6 starts with a convolution kernel:
+
+```json
+{ "K1": [[[[...]]]], "b1": [...], "L2": [[...]], "b2": [[...]], "L3": [[...]], "b3": [[...]], "L4": [[...]], "b4": [[...]] }
+```
+
+- `K1` has the shape (3, 3, 1, 8): kernel height, kernel width, input channels, filters.
+- `b1` has one bias for each filter.
+- `L2` has the shape (40, 1352). It takes the 13 × 13 × 8 pooled output in height, width, channel order.
+- `L3` has the shape (40, 40). `L4` has the shape (10, 40).
+
+Model 7 has two convolution kernels. Its dense layers are `L3` to `L5`:
+
+```json
+{ "K1": [[[[...]]]], "b1": [...], "K2": [[[[...]]]], "b2": [...], "L3": [[...]], "b3": [[...]], "L4": [[...]], "b4": [[...]], "L5": [[...]], "b5": [[...]] }
+```
+
+- `K1` has the shape (3, 3, 1, 16). `K2` has the shape (3, 3, 16, 32).
+- `L3` has the shape (60, 800). It takes the 5 × 5 × 32 pooled output in height, width, channel order.
+- `L4` has the shape (40, 60). `L5` has the shape (20, 40).
+
+## Add a model
+
+Rules for a new model:
+
+- Train with NumPy, JAX or MATLAB.
+- Use 4 hidden layers or fewer, including convolution layers.
+- Use 60 neurons or fewer in each dense hidden layer.
+- Write the forward pass with plain matrix math, as the other models do.
+
+Procedure:
+
+1. Make the folder `models/model_8/`.
+2. Put the weight file `mnist_model_8.json` in the folder.
+3. Copy the nearest model file into the folder as `model_8.js`. Use `model_5.js` for two inputs,
+   `model_6.js` for one convolution layer and `model_7.js` for two convolution layers.
+4. Change the layer sizes, the neuron positions, the labels and the information text.
+5. Give the model a `forward()` method that returns the output layer.
+6. Add a `<script>` tag for the file in `index.html`, after `models/nn.js`.
+7. Load the JSON file in `preload()` in `sketch.js`.
+8. Add the model to the list `mods` in `setup()`.
+9. Add the number key to the key check in `keyPressed()`.
+10. Add the model to `tests/make_fixtures.py` and `tests/forward.test.mjs`.
+11. Run `python3 tests/make_fixtures.py`.
+12. Run `node tests/forward.test.mjs`.
+13. Add the model to the table in [The models](#the-models).
+
+For labels that are not digits, map the output index to your characters. `Model_3` does this with the
+option `digits`.
+
+## Project structure
 
 ```
 .
-├── index.html                  # Page setup, loading screen and script loading
-├── sketch.js                   # p5.js sketch: drawing boards, input handling, scaling, controls
+├── index.html                  # Page, loading screen, script order (CDN scripts with SRI hashes)
+├── sketch.js                   # Boards, controls, scaling, main draw loop, model list
+├── drawingboard/
+│   └── drawingboard.js         # DrawingBoard class and strokesToInput() (the board preprocessing)
 ├── models/
+│   ├── nn.js                   # Shared math (softmax, conv2d, maxPool, flattenHWC, featureMap) and MatrixBoard
 │   ├── model_1/
-│   │   ├── model_1.js          # Models 1 and 2 (same layout; sketch.js turns softmax on for Model 2)
-│   │   └── mnist_model_1.json  # Trained weights and biases for Model 1
+│   │   ├── model_1.js          # Models 1 and 2 (one class; sketch.js turns softmax on for model 2)
+│   │   └── mnist_model_1.json
 │   ├── model_2/
-│   │   └── mnist_model_2.json  # Trained weights and biases for Model 2
-│   ├── nn.js                   # Shared helpers: softmax, convolution, max pooling, flatten, feature-map display (MatrixBoard)
+│   │   └── mnist_model_2.json
 │   ├── model_3/
-│   │   ├── model_3.js          # Models 3 and 4 (3 hidden layers); sketch.js passes each one its digit glyphs, font and info text
-│   │   └── mnist_model_3.json  # Trained weights and biases for Model 3 (Eastern Arabic-Indic digits)
+│   │   ├── model_3.js          # Models 3 and 4 (one class; sketch.js gives glyphs, font and title)
+│   │   └── mnist_model_3.json
 │   ├── model_4/
-│   │   └── mnist_model_4.json  # Trained weights and biases for Model 4 (Persian digits, momentum training)
-│   ├── model_5/
-│   │   ├── model_5.js          # Model 5 (Siamese network, two inputs, 32-D embeddings, distance readout)
-│   │   └── mnist_model_5.json  # Trained weights and biases for Model 5
-│   ├── model_6/
-│   │   ├── model_6.js          # Model 6 (CNN, 8 conv filters, feature-map display)
-│   │   └── mnist_model_6.json  # Trained weights and biases for Model 6
-│   └── model_7/
-│       ├── model_7.js          # Model 7 (two-layer CNN, 16 + 32 conv filters, 20 Quick, Draw! classes)
-│       └── mnist_model_7.json  # Trained weights and biases for Model 7
+│   │   └── mnist_model_4.json
+│   ├── model_5/                # Siamese network
+│   ├── model_6/                # CNN, one convolution layer
+│   └── model_7/                # CNN, two convolution layers, Quick, Draw! classes
 ├── training/
-│   ├── README.md               # GPU training pipeline: data, commands, how runs are picked
-│   ├── strokes.py              # Python port of the board's stroke rasterizer (NumPy and JAX)
-│   ├── prep_data.py            # Stroke datasets to training arrays
-│   ├── prep_quickdraw.py       # Quick, Draw! strokes to training arrays (Model 7)
-│   ├── prep_images.py          # MADBase / Hoda images to images plus skeleton strokes (Models 3 and 4)
-│   ├── train_jax.py            # Trains one browser model on one GPU
-│   ├── summarize.py            # Results table plus an independent check of each exported JSON
-│   ├── gpu_run.sh              # Runs one job on one GPU with logging
-│   └── results/                # Metrics of the shipped runs and the full sweep tables
+│   ├── README.md               # Training: hardware, data, commands, shipped runs
+│   ├── strokes.py              # Python copy of strokesToInput() (NumPy and JAX)
+│   ├── prep_data.py            # MNIST strokes and pen digits to training arrays
+│   ├── prep_quickdraw.py       # Quick, Draw! strokes to training arrays (model 7)
+│   ├── prep_images.py          # MADBase and Hoda images to images and skeleton strokes (models 3 and 4)
+│   ├── train_jax.py            # Trains one model on one GPU
+│   ├── summarize.py            # Results table and an independent check of each JSON file
+│   ├── gpu_run.sh              # Runs one job on one GPU and keeps a log
+│   └── results/                # Results of the shipped runs and of all runs
 ├── tests/
-│   ├── make_fixtures.py        # NumPy reference forward pass; writes fixtures.json
-│   ├── fixtures.json           # Test inputs and expected outputs for every model
-│   └── forward.test.mjs        # Runs each model's forward() and compares it with fixtures.json
-├── fonts/                      # Roboto-Regular.ttf, NotoNaskhArabic-Regular.ttf, Parastoo-Regular.ttf
-├── assets/                     # Logo, screenshots and background images (no_bg_logo.png, Screenshot_1.png, Screenshot_2.png, img_1.jpg ... img_5.jpg)
+│   ├── forward.test.mjs        # Test: board preprocessing and forward passes against NumPy values
+│   ├── make_fixtures.py        # Makes the expected values (tests/fixtures.json)
+│   └── fixtures.json
+├── assets/                     # Logo, background images, documentation images (assets/docs/)
+├── fonts/                      # Roboto, Noto Naskh Arabic, Parastoo
 └── LICENSE
 ```
 
-### Model Weight Format
+## License and data licenses
 
-Each JSON file contains the weights and biases of every layer. Models 1 and 2 have three layers:
+The code is under the MIT License. See `LICENSE`. The copyright notice of the original author stays in
+that file.
 
-```json
-{
-  "L1": [[...]],  "b1": [[...]],
-  "L2": [[...]],  "b2": [[...]],
-  "L3": [[...]],  "b3": [[...]]
-}
-```
+The weights come from these datasets:
 
-Models 3, 4 and 5 have a fourth layer:
+| Dataset | Used for | License or terms |
+|---|---|---|
+| [MNIST](http://yann.lecun.com/exdb/mnist/) | Models 1, 2, 5, 6 | See the source page |
+| [MNIST digits as stroke sequences](https://github.com/edwin-de-jong/mnist-digits-stroke-sequence-data) | Models 1, 2, 5, 6 | CC BY-SA 3.0 |
+| [UCI pen-based digits](https://archive.ics.uci.edu/dataset/81/pen+based+recognition+of+handwritten+digits) | Selection and test | See the source page |
+| [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) | Model 7 | CC BY 4.0 |
+| [MADBase](https://datacenter.aucegypt.edu/shazeem) | Model 3 | Free of charge; no license stated |
+| [Hoda](https://github.com/amir-saniyan/HodaDatasetReader) | Model 4 | Research and non-commercial use only |
 
-```json
-{
-  "L1": [[...]],  "b1": [[...]],
-  "L2": [[...]],  "b2": [[...]],
-  "L3": [[...]],  "b3": [[...]],
-  "L4": [[...]],  "b4": [[...]]
-}
-```
+Model 4 is trained on Hoda. Do not use the model 4 weights for commercial work.
 
-Each `Ln` has shape `(neurons in layer n, neurons in layer n-1)`, with the first layer taking the 784 input pixels and the last layer producing 10 outputs (or 32 embedding values for Model 5). Each bias is a column vector of matching height.
+## Credits
 
-Model 6 is a CNN, so its first layer is a convolution kernel `K1` instead of a dense matrix:
-
-```json
-{
-  "K1": [[[[...]]]],  "b1": [...],
-  "L2": [[...]],  "b2": [[...]],
-  "L3": [[...]],  "b3": [[...]],
-  "L4": [[...]],  "b4": [[...]]
-}
-```
-
-`K1` has shape `(3, 3, 1, 8)` (kernel height, kernel width, input channels, filters) and `b1` holds one bias per filter. `L2` has shape `(40, 1352)` and takes the flattened `13 × 13 × 8` pooled output in height, width, channel order. `L3` has shape `(40, 40)` and `L4` has shape `(10, 40)`.
-
-Model 7 has two convolution kernels, and its dense layers are numbered `L3` to `L5` to continue the layer count after them:
-
-```json
-{
-  "K1": [[[[...]]]],  "b1": [...],
-  "K2": [[[[...]]]],  "b2": [...],
-  "L3": [[...]],  "b3": [[...]],
-  "L4": [[...]],  "b4": [[...]],
-  "L5": [[...]],  "b5": [[...]]
-}
-```
-
-`K1` has shape `(3, 3, 1, 16)` and `K2` has shape `(3, 3, 16, 32)`, with `b1` and `b2` holding one bias per filter. `L3` has shape `(60, 800)` and takes the flattened `5 × 5 × 32` pooled output in height, width, channel order. `L4` has shape `(40, 60)` and `L5` has shape `(20, 40)`.
+- Original project and design: Muhammad Essa,
+  [@MuhammadEssa2002](https://github.com/MuhammadEssa2002) ·
+  [MuhammadEssa2002/neural_canvas](https://github.com/MuhammadEssa2002/neural_canvas)
+- This fork: [mraad/neural_canvas](https://github.com/mraad/neural_canvas)
+- Libraries: [p5.js](https://p5js.org/), [Math.js](https://mathjs.org/), [NumPy](https://numpy.org/),
+  [JAX](https://github.com/jax-ml/jax)
+- Fonts: [Noto Naskh Arabic](https://fonts.google.com/noto/specimen/Noto+Naskh+Arabic),
+  [Parastoo](https://fonts.google.com/specimen/Parastoo), [Roboto](https://fonts.google.com/specimen/Roboto)
+- README layout: [Best-README-Template](https://github.com/othneildrew/Best-README-Template),
+  [Img Shields](https://shields.io)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-
-
-<!-- ROADMAP -->
-## Roadmap
-
-- [ ] Show the top-3 predictions with confidence bars
-- [x] Add a convolutional model for comparison
-- [x] Add a deeper CNN that classifies Quick, Draw! sketches
-- [x] Center and normalize drawn digits the way MNIST preprocessing does, to improve accuracy on off-center input
-
-See the [open issues](https://github.com/mraad/neural_canvas/issues) for a full list of proposed features (and known issues).
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- CONTRIBUTING -->
-## Contributing
-
-Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
-
-If you want to train a model on your own data, such as MNIST digits again with a different architecture, or digits and alphabets from your own language or script, and see it animated in the same way, you can add it to this project:
-
-1. Train your model on 28×28 grayscale inputs and export the weights and biases to a JSON file in the format described in [Model Weight Format](#model-weight-format). To keep the project consistent, please follow these rules:
-   - Train using only NumPy, JAX or MATLAB.
-   - Use no more than 4 hidden layers, counting convolutional layers.
-   - Use no more than 60 neurons in each dense hidden layer.
-   - Implement the forward pass with plain matrix multiplication (`Z = W·A + b`), the same way the existing models do in Math.js (convolution layers use the plain-loop helpers in `models/nn.js`, as `model_6.js` and `model_7.js` do).
-2. Fork the repository and add your JSON file (for example `mnist_model_8.json`) to a new `models/model_8/` folder.
-3. Create a new `model_8.js` in the same folder by copying the closest existing model file (`model_1.js` to `model_7.js`; use `model_5.js` as the starting point for a two-input comparison model, `model_6.js` for a single-layer convolutional one and `model_7.js` for a two-layer convolutional one) and adjusting the layer sizes, neuron positions, labels and info text to match your network. If your output labels are not digits, map the predicted index to your own characters, as `model_3.js` does with the `digits` string that `sketch.js` passes to it for Models 3 and 4. Include any font your script needs in the `fonts/` folder.
-4. Register the model in `index.html` (script tag, after `models/nn.js`), and in `sketch.js` (load the JSON in `preload()`, add a new instance to the `mods` array in `setup()`, make sure `draw()` calls it with the right inputs, and extend the key check in `keyPressed()` so its number key sets `active` to the new model).
-5. Give your model a `forward()` method that returns its output, add it to `tests/make_fixtures.py` and `tests/forward.test.mjs`, and check that `node tests/forward.test.mjs` passes.
-6. Update the [Models](#models) table in this README with your model's architecture, parameter count, loss function, optimizer and test accuracy.
-7. Open a pull request with a short description of the dataset and how you trained the model.
-
-Please keep the JavaScript integration consistent with the existing models so the visualization stays easy to maintain. Bug reports and improvement ideas are also welcome as issues.
-
-If you have a general suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement". Don't forget to give the project a star! Thanks again!
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-### Top contributors:
-
-<a href="https://github.com/mraad/neural_canvas/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=mraad/neural_canvas" alt="contrib.rocks image" />
-</a>
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- LICENSE -->
-## License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- CONTACT -->
-## Contact
-
-Original author: Muhammad Essa - [@MuhammadEssa2002](https://github.com/MuhammadEssa2002) · Original project: [MuhammadEssa2002/neural_canvas](https://github.com/MuhammadEssa2002/neural_canvas)
-
-This fork: [mraad/neural_canvas](https://github.com/mraad/neural_canvas)
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- ACKNOWLEDGMENTS -->
-## Acknowledgments
-
-* [p5.js](https://p5js.org/)
-* [Math.js](https://mathjs.org/)
-* [NumPy](https://numpy.org/)
-* [JAX](https://github.com/jax-ml/jax)
-* [Noto Naskh Arabic font](https://fonts.google.com/noto/specimen/Noto+Naskh+Arabic)
-* [Parastoo font](https://fonts.google.com/specimen/Parastoo)
-* [Roboto font](https://fonts.google.com/specimen/Roboto)
-* [MNIST handwritten digit database](http://yann.lecun.com/exdb/mnist/)
-* [MNIST digits stroke sequence data](https://github.com/edwin-de-jong/mnist-digits-stroke-sequence-data) (Edwin de Jong)
-* [UCI pen-based recognition of handwritten digits](https://archive.ics.uci.edu/dataset/81/pen+based+recognition+of+handwritten+digits)
-* [MADBase Arabic handwritten digits](https://datacenter.aucegypt.edu/shazeem)
-* [Hoda Persian handwritten digits](https://github.com/amir-saniyan/HodaDatasetReader) (research and non-commercial use only)
-* [Quick, Draw! dataset](https://github.com/googlecreativelab/quickdraw-dataset)
-* [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
-* [Img Shields](https://shields.io)
-* [GitHub Pages](https://pages.github.com)
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- MARKDOWN LINKS & IMAGES -->
 [contributors-shield]: https://img.shields.io/github/contributors/mraad/neural_canvas.svg?style=for-the-badge
 [contributors-url]: https://github.com/mraad/neural_canvas/graphs/contributors
 [forks-shield]: https://img.shields.io/github/forks/mraad/neural_canvas.svg?style=for-the-badge
@@ -474,18 +550,3 @@ This fork: [mraad/neural_canvas](https://github.com/mraad/neural_canvas)
 [issues-url]: https://github.com/mraad/neural_canvas/issues
 [license-shield]: https://img.shields.io/github/license/mraad/neural_canvas.svg?style=for-the-badge
 [license-url]: https://github.com/mraad/neural_canvas/blob/main/LICENSE
-[product-screenshot-1]: assets/Screenshot_1.png
-[product-screenshot-2]: assets/Screenshot_2.png
-[product-screenshot-3]: assets/Screenshot_3.png
-[p5.js]: https://img.shields.io/badge/p5.js-ED225D?style=for-the-badge&logo=p5dotjs&logoColor=white
-[p5-url]: https://p5js.org/
-[Math.js]: https://img.shields.io/badge/Math.js-1F2937?style=for-the-badge
-[Mathjs-url]: https://mathjs.org/
-[JavaScript]: https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black
-[JavaScript-url]: https://developer.mozilla.org/en-US/docs/Web/JavaScript
-[NumPy]: https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white
-[NumPy-url]: https://numpy.org/
-[JAX]: https://img.shields.io/badge/JAX-5E97F6?style=for-the-badge
-[JAX-url]: https://github.com/jax-ml/jax
-[Python]: https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white
-[Python-url]: https://www.python.org/
