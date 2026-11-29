@@ -219,6 +219,9 @@ change. Model 5 uses a contrastive loss on unit-length embeddings, with a margin
 
 ## Ship a run
 
+Do this procedure on your computer, in your copy of this repository. It needs Python 3 with NumPy
+(`pip install numpy`) and Node.js 18 or newer.
+
 1. Find the run with the best selection result for the model: `pen_val` for models 1, 2 and 6, pen pair
    AUC for model 5, and the selection accuracy for models 3, 4 and 7. Do not pick a run by a test result.
 2. Go to the root folder of your copy of this repository:
