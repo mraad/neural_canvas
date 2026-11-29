@@ -100,6 +100,7 @@ def main():
     }
     pairs = [(0, 1), (1, 2), (0, 0)]
     emb = [dense(m[5], x, [1, 2, 3, 4]).ravel() for x in col]
+    emb = [e / np.linalg.norm(e) for e in emb]   # Model 5 compares unit-length embeddings
     exp["5"] = [{"pair": p, "dist": float(np.linalg.norm(emb[p[0]] - emb[p[1]]))} for p in pairs]
 
     strokes = stroke_cases()

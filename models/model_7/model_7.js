@@ -299,8 +299,8 @@ class Model_7 {
 		    push();
 			let info = "Trained using JAX (Python)\n" +
 			             "Parameters: 56,120\n" +
-			             "Test Accuracy: 91%\n" +
-			             "Epochs: 30\n" +
+			             "Test Accuracy: 96%\n" +
+			             "Steps: 100,000 (batch 256)\n" +
 			             "Loss Function: Cross-Entropy\n" +
 			             "Optimizer: Mini-Batch Adam.";
 

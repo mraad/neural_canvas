@@ -116,11 +116,12 @@ class Model_5{
 			  math.multiply(this.L4, this.A3),
 			  this.b4
 			  );
-			output_vec.push(this.Z4);
-
 			this.Z4_data = this.Z4.toArray();
 
-			this.A4 = this.Z4;
+			// Unit-length embedding (trained this way), so distances run from 0 to 2.
+			const len = math.norm(math.flatten(this.Z4));
+			this.A4 = len > 0 ? math.divide(this.Z4, len) : this.Z4;
+			output_vec.push(this.A4);
 			this.A4_data = this.A4.toArray();
 			A4_arr.push(this.A4_data);
 			}
@@ -406,7 +407,7 @@ class Model_5{
 			push();
 			noStroke()
 			fill(this.getColor(this.dis))
-			rect(1300,430,map(this.dis,0,1.5,20,170),30,20,0,20,0);
+			rect(1300,430,map(this.dis,0,1.5,20,170,true),30,20,0,20,0);
 			pop();
 
 			push();
@@ -464,8 +465,8 @@ class Model_5{
 		    push();
 			let info = "Trained using JAX (Python)\n" +
 			             "Parameters: 35,992\n" +
-			             "Test Accuracy: 95%\n" +
-			             "Epochs: 80\n" +
+			             "Pair Accuracy: 98%\n" +
+			             "Steps: 40,000 (batch 256)\n" +
 			             "Loss Function: Contrastive Loss\n" +
 			             "Optimizer: Mini-Batch Adam.";
 

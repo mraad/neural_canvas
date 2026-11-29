@@ -21,6 +21,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "tests"))
 from make_fixtures import cnn, dense, softmax  # noqa: E402
 from strokes import segments_to_input  # noqa: E402
+from train_jax import pair_metrics  # noqa: E402
 
 COLS = ["mnist_test", "strokes_val", "strokes_test", "pen_val", "pen_test"]
 
@@ -30,6 +31,8 @@ def numpy_forward(arch, m, X):
         return np.stack([dense(m, x.reshape(784, 1), [1, 2, 3]).ravel() for x in X])
     if arch == "m2":
         return np.stack([softmax(dense(m, x.reshape(784, 1), [1, 2, 3])).ravel() for x in X])
+    if arch == "m7":
+        return np.stack([cnn(m, x, [1, 2], [3, 4, 5]).ravel() for x in X])
     return np.stack([cnn(m, x, [1], [2, 3, 4]).ravel() for x in X])
 
 
@@ -49,8 +52,48 @@ def main():
 
     pen_test = rendered("pen_test")
     rows = []
+    qd_rows = []
+    if (data / "quickdraw.npz").exists():   # Model 7: Quick, Draw! runs plus the shipped weights
+        q = np.load(data / "quickdraw.npz")
+
+        def qrendered(name):
+            x = np.concatenate([np.asarray(segments_to_input(jnp.asarray(q[f"{name}_seg"][i:i + 2048]), jnp.asarray(q[f"{name}_mask"][i:i + 2048])))
+                                for i in range(0, len(q[f"{name}_y"]), 2048)])
+            return x.astype(np.float64), q[f"{name}_y"]
+
+        qsets = {"qd_val": qrendered("qd_val"), "qd_test": qrendered("qd_test")}
+        for mpath in sorted(runs.glob("m7*.metrics.json")):
+            met = json.loads(mpath.read_text())
+            m = load_json(str(mpath).replace(".metrics.json", ".json"))
+            x, y = qsets["qd_test"]
+            met["numpy_qd_test"] = float((numpy_forward("m7", m, x).argmax(1) == y).mean() * 100)
+            met["name"] = mpath.name.replace(".metrics.json", "")
+            qd_rows.append(met)
+        if len(sys.argv) > 2:
+            m = load_json(Path(sys.argv[2]) / "model_7/mnist_model_7.json")
+            met = {k: float((numpy_forward("m7", m, x).argmax(1) == y).mean() * 100) for k, (x, y) in qsets.items()}
+            qd_rows.append({**met, "name": "SHIPPED model 7"})
+
+    m5_rows = []   # Model 5 (Siamese): pair metrics, not accuracy
+    for mpath in sorted(runs.glob("m5*.metrics.json")):
+        met = json.loads(mpath.read_text())
+        m = load_json(str(mpath).replace(".metrics.json", ".json"))
+        emb = np.stack([dense(m, x.reshape(784, 1), [1, 2, 3, 4]).ravel() for x in pen_test[0]])
+        met["numpy_pen_test_auc"] = pair_metrics(emb, pen_test[1], seed=1)[0] * 100
+        met["name"] = mpath.name.replace(".metrics.json", "")
+        m5_rows.append(met)
+    if len(sys.argv) > 2 and m5_rows:
+        m = load_json(Path(sys.argv[2]) / "model_5/mnist_model_5.json")
+        met = {"name": "SHIPPED model 5 (unit length)"}
+        for key, (x, y) in {"pen_val": rendered("pen_val"), "pen_test": pen_test}.items():
+            emb = np.stack([dense(m, xi.reshape(784, 1), [1, 2, 3, 4]).ravel() for xi in x])
+            met[f"{key}_auc"] = pair_metrics(emb, y, seed=1)[0] * 100
+        m5_rows.append(met)
+
     for mpath in sorted(runs.glob("*.metrics.json")):
         met = json.loads(mpath.read_text())
+        if met.get("task") == "quickdraw" or met.get("arch") == "m5":
+            continue
         if met["arch"] != "teacher":
             m = load_json(str(mpath).replace(".metrics.json", ".json"))
             met["numpy_pen_test"] = float((numpy_forward(met["arch"], m, pen_test[0]).argmax(1) == pen_test[1]).mean() * 100)
@@ -67,6 +110,24 @@ def main():
             met.update(arch=arch, name=f"SHIPPED model {n}")
             rows.append(met)
 
+    if qd_rows:
+        qd_rows.sort(key=lambda r: -r["qd_val"])
+        print(f"{'run (Quick, Draw!, 20 classes)':34s}{'qd_val':>9s}{'qd_test':>9s}   numpy qd_test")
+        for r in qd_rows:
+            chk = f"{r['numpy_qd_test']:10.2f}" if "numpy_qd_test" in r else ""
+            print(f"{r['name']:34s}{r['qd_val']:9.2f}{r['qd_test']:9.2f}   {chk}")
+        print()
+    if m5_rows:
+        m5_rows.sort(key=lambda r: -r["pen_val_auc"])
+        print(f"{'run (Model 5, pair AUC %)':34s}{'pen_val':>9s}{'pen_test':>9s}{'test acc':>9s}   numpy pen_test AUC")
+        for r in m5_rows:
+            acc = f"{r['pen_test_pairacc']:9.2f}" if "pen_test_pairacc" in r else " " * 9
+            chk = f"{r['numpy_pen_test_auc']:10.2f}" if "numpy_pen_test_auc" in r else ""
+            print(f"{r['name']:34s}{r['pen_val_auc']:9.2f}{r['pen_test_auc']:9.2f}{acc}   {chk}")
+        print()
+    rows = [r for r in rows if "pen_val" in r]
+    if not rows:
+        return
     rows.sort(key=lambda r: (r["arch"], -r["pen_val"]))
     print(f"{'run':26s}" + "".join(f"{c:>13s}" for c in COLS) + "   numpy pen_test")
     for r in rows:

@@ -1,0 +1,1 @@
+{"qd_val": 96.38, "qd_test": 96.46, "arch": "m7", "task": "quickdraw", "flip": 1, "seed": 0, "stroke_frac": 0.5, "elastic": 34.0, "thickness": 1, "kd": 0.0, "T_distill": 4.0, "temperature": 1.025, "steps": 100000, "seconds": 133}

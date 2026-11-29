@@ -66,3 +66,19 @@ Chosen by `pen_val` from the 60 runs of sweeps 2 and 3 (`results/sweeps.txt`; me
 What did not help on real pen input: distillation from the teacher (`--teacher`, `--kd`), training on
 MNIST images only (`--stroke-frac 0`), and, for Models 2 and 6, elastic distortion. The teacher reaches
 99.5% on MNIST and 95.3% on pendigits, but its soft targets lowered the students' pen accuracy.
+
+## Phase 2: Models 5 and 7
+
+- **Model 7** trains on Quick, Draw! drawings (the "simplified" stroke files, CC BY 4.0, recognized drawings
+  only), rendered with the board's rasterizer: `prep_quickdraw.py`, then `train_jax.py --model 7 --task quickdraw`.
+  30,000 drawings per class for training, 3,000 for validation, 3,000 for the test.
+- **Model 5** trains on the digit data with a contrastive loss on unit-length embeddings (margin 1.0);
+  `model_5.js` scales its embeddings to length 1 the same way. Runs are compared by pair ROC AUC on pendigits.
+
+| Model | Command options | Validation | Test | Shipped before |
+|---|---|---|---|---|
+| 5 | `--model 5 --stroke-frac 0.5 --elastic 0 --thickness 0 --seed 0` | pen pair AUC 98.65 | pen pair AUC 98.36, pair accuracy 94.63 | pen pair AUC 93.55 |
+| 7 | `--model 7 --task quickdraw --steps 100000 --flip 1 --seed 0` | 96.38 | 96.46 | 71.73 |
+
+The previous Model 7 was trained on Quick, Draw!'s own 28×28 bitmaps, which are drawn differently from the
+board's input; on board-style input it reached 71.7%. Full tables: `results/sweeps_phase2.txt`.
